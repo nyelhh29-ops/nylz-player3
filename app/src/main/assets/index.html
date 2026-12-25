@@ -1,0 +1,2628 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NYLZ Player Studio v2.0 — Android 15 Music Player</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts para tipografia personalizável (13 fontes) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@600;700&family=Cinzel:wght@600;700&family=Comfortaa:wght@500;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Lora:ital,wght@0,600;0,700;1,500;1,600&family=Montserrat:wght@500;600;700&family=Orbitron:wght@600;700&family=Oswald:wght@500;700&family=Playfair+Display:wght@600;700&family=Poppins:wght@500;600;700&family=Righteous&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <!-- Ícones Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <style>
+    :root {
+      --bg-app: #1f1916;
+      --bg-surface: #2b221e;
+      --bg-elevated: #362a24;
+      --text-primary: #f7f3f0;
+      --text-secondary: #b6a89f;
+      --accent: #f28b66;
+      --accent-pill: #ff7a00;
+      --accent-soft: rgba(242, 139, 102, 0.18);
+      --accent-contrast: #1f1410;
+      --radius-ui: 22px;
+      --radius-art: 22px;
+      --font-active: 'Lora', serif;
+      --cover-bg-opacity: 0.22;
+      --cover-bg-blur: 42px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at top, #1b1614 0%, #090807 100%);
+      color: var(--text-primary);
+      font-family: var(--font-active);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    /* Frame estilo Smartphone Android */
+    .phone-shell {
+      width: 100%;
+      max-width: 440px;
+      height: 100vh;
+      max-height: 920px;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-active);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    @media (min-width: 500px) {
+      .phone-shell {
+        height: 94vh;
+        border-radius: 36px;
+        border: 4px solid #2d2623;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.78);
+      }
+    }
+
+    /* Camadas de Estilo de Fundo */
+    .bg-effect-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      transition: all 0.5s ease;
+    }
+
+    body[data-bg-style="solid"] .bg-effect-layer {
+      background: transparent;
+      opacity: 0;
+    }
+
+    body[data-bg-style="neon"] .bg-effect-layer {
+      background:
+        radial-gradient(circle at 50% 24%, color-mix(in srgb, var(--accent) 28%, transparent) 0%, transparent 58%),
+        radial-gradient(circle at 85% 82%, color-mix(in srgb, var(--accent) 18%, transparent) 0%, transparent 50%);
+      opacity: 1;
+    }
+
+    @keyframes liveGradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    body[data-bg-style="gradient"] .bg-effect-layer {
+      background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--accent) 26%, var(--bg-app)),
+        var(--bg-app),
+        color-mix(in srgb, var(--accent) 20%, #14100e)
+      );
+      background-size: 240% 240%;
+      animation: liveGradientShift 12s ease infinite;
+      opacity: 1;
+    }
+    /* Camada de Fundo com a Capa da Música ou Foto Personalizada */
+    .cover-bg-layer {
+      position: absolute;
+      inset: -24px;
+      background-size: cover;
+      background-position: center;
+      filter: blur(var(--cover-bg-blur)) saturate(1.25) brightness(0.58);
+      opacity: var(--cover-bg-opacity);
+      pointer-events: none;
+      z-index: 0;
+      transition: background-image 0.55s ease, opacity 0.3s ease, filter 0.3s ease;
+    }
+
+    body[data-bg-style="cover-art"] .bg-effect-layer,
+    body[data-bg-style="custom-photo"] .bg-effect-layer {
+      background: linear-gradient(180deg, rgba(20,16,14,0.35) 0%, var(--bg-app) 92%);
+      opacity: 0.85;
+    }
+
+    /* Superfícies estilo Lark */
+    .ui-card {
+      background-color: var(--bg-surface);
+      border-radius: var(--radius-ui);
+      border: 1px solid rgba(255, 255, 255, 0.045);
+      transition: background-color 0.25s ease, border-radius 0.25s ease, border-color 0.25s ease;
+    }
+
+    .ui-glass {
+      background-color: color-mix(in srgb, var(--bg-surface) 92%, #12100f);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .ui-accent-bg {
+      background-color: var(--accent);
+      color: var(--accent-contrast);
+    }
+
+    .ui-pill-active {
+      background-color: var(--accent-pill);
+      color: #ffffff;
+    }
+
+    .ui-accent-text {
+      color: var(--accent);
+    }
+
+    .ui-accent-soft {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Botões */
+    .custom-btn {
+      border-radius: calc(var(--radius-ui) * 0.78);
+      transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease;
+      cursor: pointer;
+    }
+    .custom-btn:active {
+      transform: scale(0.95);
+    }
+
+    body[data-btn-style="filled"] .btn-main-play {
+      background-color: transparent;
+      color: var(--accent);
+    }
+    body[data-btn-style="outlined"] .btn-main-play {
+      background-color: transparent;
+      border: 2px solid var(--accent);
+      color: var(--accent);
+    }
+    body[data-btn-style="glass"] .btn-main-play {
+      background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+      backdrop-filter: blur(12px);
+      color: var(--accent);
+    }
+
+    /* Animação Disco de Vinil */
+    @keyframes spinVinyl {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .vinyl-spin {
+      animation: spinVinyl 13s linear infinite;
+    }
+    .vinyl-paused {
+      animation-play-state: paused;
+    }
+
+    /* Sliders Horizontais */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 12px;
+      width: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-top: -4px;
+      box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 70%, transparent);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.25);
+    }
+
+    /* Sliders Verticais do Equalizador de 10 Bandas (estilo fino com bolinha branca) */
+    .eq-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 175px;
+      justify-content: space-between;
+    }
+    input[type="range"].eq-vertical {
+      writing-mode: vertical-lr;
+      direction: rtl;
+      width: 24px;
+      height: 125px;
+    }
+    input[type="range"].eq-vertical::-webkit-slider-runnable-track {
+      width: 2px;
+      height: 125px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    input[type="range"].eq-vertical::-webkit-slider-thumb {
+      margin-top: 0;
+      margin-left: -5px;
+      width: 12px;
+      height: 12px;
+      background: #ffffff;
+      box-shadow: 0 0 8px rgba(255,255,255,0.6);
+    }
+
+    /* Animação das barrinhas brancas na capa da música tocando na fila */
+    @keyframes eqMiniBar {
+      0%, 100% { height: 6px; }
+      50% { height: 18px; }
+    }
+    .mini-eq-bar {
+      width: 3.5px;
+      border-radius: 999px;
+      background: #ffffff;
+      animation: eqMiniBar 0.8s ease-in-out infinite;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    #toast-banner {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+  </style>
+</head>
+<body data-btn-style="filled" data-bg-style="cover-art">
+
+  <div class="phone-shell" id="app-shell">
+    <!-- Camada de Fundo com a Capa da Música -->
+    <div class="cover-bg-layer" id="cover-bg-layer"></div>
+    <!-- Camada de Efeito de Fundo -->
+    <div class="bg-effect-layer"></div>
+
+    <!-- Barra de Status Android -->
+    <header class="relative z-10 flex items-center justify-between px-5 pt-2.5 pb-1 text-[11px] font-sans font-semibold select-none opacity-80">
+      <div class="flex items-center gap-2">
+        <span id="clock-display">17:42</span>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="px-1 border border-current rounded text-[8px] leading-tight">VoLTE</span>
+        <i class="ph-bold ph-cell-signal-full"></i>
+        <span class="px-1.5 py-0.2 border border-current rounded text-[9px]">38</span>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- CABEÇALHO DA TELA HOME (BIBLIOTECA ESTILO LARK PLAYER)     -->
+    <!-- ========================================================= -->
+    <div id="home-header" class="relative z-10 px-5 pt-1 pb-2 space-y-3">
+      <div class="flex items-center justify-between">
+        <!-- Logo + Nome -->
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-full bg-sky-400 flex items-center justify-center shadow-md relative">
+            <i class="ph-fill ph-bird text-white text-lg"></i>
+            <span class="w-1.5 h-2.5 rounded-full bg-rose-400 absolute -left-0.5"></span>
+            <span class="w-1.5 h-2.5 rounded-full bg-rose-400 absolute -right-0.5"></span>
+          </div>
+          <h1 class="text-xl font-sans font-extrabold tracking-tight">NYLZ Player</h1>
+        </div>
+
+        <!-- Ícones do topo direito: Buscar, Voz/Ordenar, Configurações (Engrenagem) -->
+        <div class="flex items-center gap-3.5 text-xl">
+          <button onclick="toggleSearchBox()" class="opacity-90 hover:opacity-100" title="Buscar música">
+            <i class="ph-bold ph-magnifying-glass"></i>
+          </button>
+          <button onclick="toggleVoiceControl()" id="voice-btn" class="relative opacity-90 hover:opacity-100" title="Comando de voz (pt-BR)">
+            <i class="ph-bold ph-microphone" id="voice-icon"></i>
+            <span id="voice-ping" class="hidden absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+          </button>
+          <button onclick="document.getElementById('input-files').click()" class="opacity-90 hover:opacity-100" title="Importar músicas">
+            <i class="ph-bold ph-folder-plus"></i>
+          </button>
+          <button onclick="switchView('settings')" class="opacity-90 hover:opacity-100" title="Configurações & Estúdio Visual">
+            <i class="ph-bold ph-nut"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de busca retrátil -->
+      <div id="home-search-bar" class="hidden">
+        <div class="relative">
+          <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 opacity-60 text-sm"></i>
+          <input type="text" id="queue-search" placeholder="Buscar por título, artista ou pasta..." class="w-full pl-9 pr-3 py-2 text-xs rounded-full bg-white/10 focus:outline-none" />
+        </div>
+      </div>
+
+      <!-- Pílulas de Categoria horizontais (igual ao Lark Player) -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 font-sans text-xs font-semibold">
+        <button onclick="setLibraryCategory('musicas')" id="cat-musicas" class="px-4 py-2 rounded-full ui-pill-active whitespace-nowrap transition">Músicas</button>
+        <button onclick="setLibraryCategory('playlists')" id="cat-playlists" class="px-4 py-2 rounded-full bg-white/[0.06] opacity-80 whitespace-nowrap transition">Playlists</button>
+        <button onclick="setLibraryCategory('pastas')" id="cat-pastas" class="px-4 py-2 rounded-full bg-white/[0.06] opacity-80 whitespace-nowrap transition">Pastas</button>
+        <button onclick="setLibraryCategory('artistas')" id="cat-artistas" class="px-4 py-2 rounded-full bg-white/[0.06] opacity-80 whitespace-nowrap transition">Artistas</button>
+        <button onclick="setLibraryCategory('albuns')" id="cat-albuns" class="px-4 py-2 rounded-full bg-white/[0.06] opacity-80 whitespace-nowrap transition">Álbuns</button>
+      </div>
+    </div>
+
+    <!-- Inputs Ocultos -->
+    <input type="file" id="input-files" accept="audio/*,.mp3,.flac,.wav,.ogg,.m4a,.aac" multiple class="hidden" />
+    <input type="file" id="input-folder" webkitdirectory directory multiple class="hidden" />
+    <input type="file" id="input-cover-img" accept="image/*" class="hidden" />
+    <input type="file" id="input-gif-file" accept="image/gif,image/webp,image/*" class="hidden" />
+    <input type="file" id="input-bg-photo" accept="image/*" class="hidden" />
+    <input type="file" id="input-import-json" accept="application/json,.json" class="hidden" />
+
+    <!-- Toast de Notificação -->
+    <div id="toast-banner" class="pointer-events-none opacity-0 translate-y-2 fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-sans font-semibold shadow-2xl ui-accent-bg whitespace-nowrap">
+      Aviso
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- CONTEÚDO PRINCIPAL                                        -->
+    <!-- ========================================================= -->
+    <main class="relative z-10 flex-1 overflow-y-auto no-scrollbar" id="main-container">
+
+      <!-- ========================================================= -->
+      <!-- TELA 1: BIBLIOTECA (MÚSICAS / PLAYLISTS / PASTAS / ETC.)  -->
+      <!-- ========================================================= -->
+      <section id="view-library" class="px-4 pt-1 pb-24 space-y-2.5">
+        <!-- Sub-view: Músicas -->
+        <div id="subcat-musicas" class="space-y-1">
+          <div id="queue-list" class="space-y-1"></div>
+        </div>
+
+        <!-- Sub-view: Playlists -->
+        <div id="subcat-playlists" class="hidden space-y-3">
+          <button onclick="document.getElementById('input-files').click()" class="w-full ui-card py-6 flex flex-col items-center justify-center gap-1.5 opacity-80 hover:opacity-100">
+            <i class="ph-bold ph-plus text-2xl opacity-75"></i>
+            <span class="text-xs italic opacity-80">Nova playlist / Importar faixas</span>
+          </button>
+
+          <div onclick="filterBySmartPlaylist('liked')" class="ui-card p-3 flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-3">
+              <div class="w-14 h-14 rounded-2xl bg-zinc-900 flex items-center justify-center overflow-hidden">
+                <i class="ph-fill ph-eye text-2xl text-white"></i>
+              </div>
+              <div>
+                <p class="text-sm font-bold italic flex items-center gap-1.5"><i class="ph-fill ph-heart text-rose-500 text-xs"></i> Músicas curtidas</p>
+                <p class="text-[11px] opacity-60 italic mt-0.5" id="liked-preview-txt">Toque para filtrar favoritas</p>
+              </div>
+            </div>
+            <span class="text-xs opacity-60 font-mono pr-1" id="liked-count-badge">0</span>
+          </div>
+
+          <div onclick="filterBySmartPlaylist('all')" class="ui-card p-3 flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-3">
+              <img id="pl-recent-cover" src="" class="w-14 h-14 rounded-2xl object-cover" />
+              <div>
+                <p class="text-sm font-bold italic flex items-center gap-1.5"><i class="ph ph-clock text-xs"></i> Recentemente tocado</p>
+                <p class="text-[11px] opacity-60 italic mt-0.5" id="recent-preview-txt">Fila completa</p>
+              </div>
+            </div>
+            <span class="text-xs opacity-60 font-mono pr-1" id="total-count-badge">3</span>
+          </div>
+
+          <div onclick="filterBySmartPlaylist('lyrics')" class="ui-card p-3 flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-3">
+              <img id="pl-lyrics-cover" src="" class="w-14 h-14 rounded-2xl object-cover" />
+              <div>
+                <p class="text-sm font-bold italic flex items-center gap-1.5"><i class="ph ph-chat-text text-xs"></i> Com Letras</p>
+                <p class="text-[11px] opacity-60 italic mt-0.5">Faixas com LRC sincronizado</p>
+              </div>
+            </div>
+            <span class="text-xs opacity-60 font-mono pr-1" id="lyrics-count-badge">3</span>
+          </div>
+        </div>
+
+        <!-- Sub-view: Pastas -->
+        <div id="subcat-pastas" class="hidden space-y-3">
+          <p class="text-xs font-bold italic opacity-80 px-1">Armazenamento Interno & Importação</p>
+          <div onclick="document.getElementById('input-folder').click()" class="ui-card p-3.5 flex items-center gap-3.5 cursor-pointer">
+            <div class="w-14 h-14 rounded-2xl bg-orange-500/20 flex items-center justify-center text-orange-400 text-3xl">
+              <i class="ph-fill ph-folder-open"></i>
+            </div>
+            <div>
+              <p class="text-sm font-bold italic">Selecionar Pasta do Celular</p>
+              <p class="text-[11px] opacity-60 italic">Carrega todos os áudios de uma pasta</p>
+            </div>
+          </div>
+          <div id="folders-dynamic-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Sub-view: Artistas -->
+        <div id="subcat-artistas" class="hidden space-y-2.5">
+          <div id="artists-dynamic-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Sub-view: Álbuns -->
+        <div id="subcat-albuns" class="hidden space-y-2.5">
+          <div id="albums-dynamic-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TELA 2: PLAYER TELA CHEIA (ESTILO LARK PLAYER)            -->
+      <!-- ========================================================= -->
+      <section id="view-player" class="hidden h-full flex flex-col justify-between px-6 pt-1 pb-5">
+
+        <!-- Barra superior discreta com modos de palco (Capa / Vinil / Imersivo / GIF / Letra) -->
+        <div class="flex items-center justify-between gap-2">
+          <button onclick="switchView('library')" class="p-1.5 -ml-1.5 text-xl opacity-80 hover:opacity-100" title="Voltar para biblioteca">
+            <i class="ph-bold ph-caret-down"></i>
+          </button>
+
+          <div class="flex items-center gap-1 px-1.5 py-1 rounded-full bg-white/[0.06] text-[10px] font-sans overflow-x-auto no-scrollbar">
+            <button onclick="setScreenLayout('cover')" id="lay-cover" class="px-2.5 py-1 rounded-full font-semibold transition">Capa</button>
+            <button onclick="setScreenLayout('vinyl')" id="lay-vinyl" class="px-2.5 py-1 rounded-full font-semibold transition">Vinil</button>
+            <button onclick="setScreenLayout('immersive')" id="lay-immersive" class="px-2.5 py-1 rounded-full font-semibold transition">Imersivo</button>
+            <button onclick="setScreenLayout('gif')" id="lay-gif" class="px-2.5 py-1 rounded-full font-semibold transition">GIF</button>
+            <button onclick="setScreenLayout('lyrics')" id="lay-lyrics" class="px-2.5 py-1 rounded-full font-semibold transition">Letra</button>
+          </div>
+
+          <button onclick="cycleVisualizer()" class="p-1.5 text-base opacity-80 hover:opacity-100" title="Alternar espectro">
+            <i class="ph-bold ph-waveform ui-accent-text"></i>
+          </button>
+        </div>
+
+        <!-- Palco Central (Capa grande quadrada com cantos arredondados) -->
+        <div class="relative flex-1 flex items-center justify-center my-2 min-h-[250px]" id="stage-box">
+          <canvas id="spectrum-canvas" class="w-full h-full max-h-[300px] rounded-2xl pointer-events-none"></canvas>
+
+          <!-- Modo Capa / Vinil / Imersivo / GIF -->
+          <div id="art-wrapper" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div id="art-card" class="relative w-64 h-64 sm:w-72 sm:h-72 shadow-2xl overflow-hidden transition-all duration-500 flex items-center justify-center" style="border-radius: var(--radius-art);">
+              <img id="player-cover" src="" alt="Capa" class="w-full h-full object-cover" />
+              <div id="vinyl-spindle" class="hidden absolute w-14 h-14 rounded-full bg-zinc-950 border-4 border-zinc-700 flex items-center justify-center shadow-inner">
+                <div class="w-3.5 h-3.5 rounded-full bg-zinc-200"></div>
+              </div>
+              <div id="immersive-shade" class="hidden absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent"></div>
+              <button id="gif-change-btn" onclick="document.getElementById('input-gif-file').click()" class="hidden pointer-events-auto absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/20 text-[10px] font-sans font-bold text-white flex items-center gap-1 shadow-lg">
+                <i class="ph-bold ph-gif ui-accent-text text-sm"></i> Trocar GIF
+              </button>
+            </div>
+          </div>
+
+          <!-- Modo Letra Sincronizada Completa -->
+          <div id="lyrics-wrapper" class="hidden absolute inset-0 ui-glass rounded-3xl p-4 overflow-y-auto no-scrollbar text-center flex flex-col items-center">
+            <div id="lyrics-lines-box" class="space-y-3 py-6 w-full">
+              <p class="text-xs opacity-60">Nenhuma letra carregada.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Título em Coral + Artista em Itálico + Coração + Menu 3 Pontos -->
+        <div>
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <h2 id="track-title" class="text-2xl font-sans font-extrabold truncate leading-tight ui-accent-text">Pulso NYLZ</h2>
+              <p id="track-artist" class="text-xs italic opacity-70 truncate mt-1">NYLZ Synth Lab</p>
+              <span id="track-badge" class="hidden">SYNTH</span>
+              <span id="track-meta-sub" class="hidden">48kHz</span>
+            </div>
+
+            <div class="flex items-center gap-3 flex-shrink-0 text-xl">
+              <button onclick="toggleFavorite(currentIndex)" id="fav-btn" class="opacity-80 hover:opacity-100" title="Curtir">
+                <i class="ph ph-heart"></i>
+              </button>
+              <button onclick="openMetadataModal(currentIndex)" class="opacity-80 hover:opacity-100" title="Editar faixa e letra">
+                <i class="ph-bold ph-dots-three-vertical"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Barra de Progresso -->
+          <div class="mt-6">
+            <input type="range" id="seek-slider" min="0" max="100" value="0" step="0.1" class="w-full" />
+            <div class="flex justify-between text-[11px] italic opacity-65 mt-1.5">
+              <span id="curr-time">0:01</span>
+              <span id="tot-time">4:17</span>
+            </div>
+          </div>
+
+          <!-- Controles Principais Grandes em Coral (<<  ||  >>) -->
+          <div class="flex items-center justify-center gap-12 my-4">
+            <button onclick="prevTrack()" class="text-4xl ui-accent-text active:scale-90 transition" title="Anterior">
+              <i class="ph-fill ph-rewind"></i>
+            </button>
+
+            <button onclick="togglePlay()" id="play-btn" class="btn-main-play w-16 h-16 flex items-center justify-center text-5xl active:scale-90 transition" title="Tocar / Pausar">
+              <i class="ph-fill ph-play" id="play-icon"></i>
+            </button>
+
+            <button onclick="nextTrack()" class="text-4xl ui-accent-text active:scale-90 transition" title="Próxima">
+              <i class="ph-fill ph-fast-forward"></i>
+            </button>
+          </div>
+
+          <!-- Barra Inferior do Player: Ícone EQ | Linha Atual da Letra em Coral | Ícone Fila -->
+          <div class="flex items-center justify-between gap-3 pt-2">
+            <button onclick="switchView('eq')" class="text-xl opacity-75 hover:opacity-100 p-1" title="Abrir Equalizador">
+              <i class="ph-bold ph-sliders"></i>
+            </button>
+
+            <p id="inline-lyric-line" onclick="setScreenLayout(visualConfig.screenLayout === 'lyrics' ? 'cover' : 'lyrics')" class="text-xs italic font-semibold ui-accent-text truncate text-center flex-1 cursor-pointer">
+              Bem-vindo ao NYLZ Player Studio
+            </p>
+
+            <button onclick="switchView('queue')" class="text-xl opacity-75 hover:opacity-100 p-1" title="Abrir Fila">
+              <i class="ph-bold ph-queue"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TELA 3: GAVETA DE FILA (ESTILO PRINT 1)                   -->
+      <!-- ========================================================= -->
+      <section id="view-queue" class="hidden h-full flex flex-col">
+        <!-- Mini-Player fixo no topo (igual ao print 1) -->
+        <div onclick="switchView('player')" class="px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer">
+          <img id="q-top-art" src="" class="w-12 h-12 rounded-xl object-cover flex-shrink-0" />
+          <div class="min-w-0 flex-1">
+            <p id="q-top-title" class="text-sm font-bold italic ui-accent-text truncate">Pulso NYLZ</p>
+            <p id="q-top-artist" class="text-[11px] italic opacity-65 truncate">NYLZ Synth Lab</p>
+            <div class="w-full h-1 bg-white/10 rounded-full mt-1.5 overflow-hidden">
+              <div id="q-top-progress" class="h-full ui-accent-bg w-1/4 rounded-full"></div>
+            </div>
+          </div>
+          <button onclick="event.stopPropagation(); togglePlay()" class="p-2 text-2xl ui-accent-text">
+            <i class="ph-fill ph-play" id="q-top-play"></i>
+          </button>
+        </div>
+
+        <!-- Painel arredondado da Fila -->
+        <div class="flex-1 bg-[#262322] rounded-t-[28px] px-5 pt-2 pb-4 flex flex-col overflow-hidden">
+          <div onclick="switchView('player')" class="w-full flex justify-center py-1 cursor-pointer opacity-40 hover:opacity-80">
+            <i class="ph-bold ph-caret-down text-base"></i>
+          </div>
+
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-sans font-extrabold">Fila</h2>
+            <div class="flex items-center gap-3 text-lg opacity-80">
+              <button onclick="scrollToActiveQueueItem()" title="Localizar música atual"><i class="ph-bold ph-corners-out"></i></button>
+              <button onclick="document.getElementById('input-files').click()" title="Adicionar músicas"><i class="ph-bold ph-plus-circle"></i></button>
+            </div>
+          </div>
+
+          <div id="drawer-queue-list" class="flex-1 overflow-y-auto no-scrollbar space-y-2.5 pr-0.5"></div>
+
+          <!-- 3 Botões inferiores grandes (Repetir 1 | Repetir Tudo Coral | Aleatório) -->
+          <div class="grid grid-cols-3 gap-2.5 pt-3">
+            <button onclick="setSpecificRepeat('one')" id="q-rep-one" class="py-2.5 rounded-full bg-white/[0.07] flex items-center justify-center text-lg transition">
+              <i class="ph-bold ph-repeat-once"></i>
+            </button>
+            <button onclick="setSpecificRepeat('all')" id="q-rep-all" class="py-2.5 rounded-full ui-accent-bg flex items-center justify-center text-lg transition">
+              <i class="ph-bold ph-repeat"></i>
+            </button>
+            <button onclick="toggleShuffle()" id="shuffle-btn" class="py-2.5 rounded-full bg-white/[0.07] flex items-center justify-center text-lg transition">
+              <i class="ph-bold ph-shuffle"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TELA 4: GAVETA DO EQUALIZADOR (ESTILO PRINT 2)            -->
+      <!-- ========================================================= -->
+      <section id="view-eq" class="hidden h-full flex flex-col">
+        <!-- Mini-Player fixo no topo (igual ao print 2) -->
+        <div onclick="switchView('player')" class="px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer">
+          <img id="eq-top-art" src="" class="w-12 h-12 rounded-xl object-cover flex-shrink-0" />
+          <div class="min-w-0 flex-1">
+            <p id="eq-top-title" class="text-sm font-bold italic ui-accent-text truncate">Pulso NYLZ</p>
+            <p id="eq-top-artist" class="text-[11px] italic opacity-65 truncate">NYLZ Synth Lab</p>
+            <div class="w-full h-1 bg-white/10 rounded-full mt-1.5 overflow-hidden">
+              <div id="eq-top-progress" class="h-full ui-accent-bg w-1/4 rounded-full"></div>
+            </div>
+          </div>
+          <button onclick="event.stopPropagation(); togglePlay()" class="p-2 text-2xl ui-accent-text">
+            <i class="ph-fill ph-play" id="eq-top-play"></i>
+          </button>
+        </div>
+
+        <!-- Painel arredondado do Equalizador -->
+        <div class="flex-1 bg-[#262322] rounded-t-[28px] px-5 pt-2 pb-5 overflow-y-auto no-scrollbar space-y-4">
+          <div onclick="switchView('player')" class="w-full flex justify-center py-1 cursor-pointer opacity-40 hover:opacity-80">
+            <i class="ph-bold ph-caret-down text-base"></i>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-sans font-extrabold">Equalizador</h2>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="eq-enabled" checked class="sr-only peer">
+              <div class="w-11 h-6 bg-white/15 rounded-full peer peer-checked:bg-[#f28b66] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+            </label>
+          </div>
+
+          <!-- 10 Sliders Verticais Finos -->
+          <div class="grid grid-cols-10 gap-0.5 items-center pt-1" id="eq-sliders-grid"></div>
+
+          <!-- Grade de Cards de Presets (igual ao print 2) -->
+          <div class="grid grid-cols-2 gap-2.5 pt-1" id="eq-presets-grid"></div>
+
+          <!-- Controles Extras de Bass Boost e Velocidade -->
+          <div class="p-3.5 rounded-2xl border border-white/10 space-y-3">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-bold italic">Bass Boost (Subgrave)</span>
+                <span class="font-mono text-xs ui-accent-text" id="bass-val">+0 dB</span>
+              </div>
+              <input type="range" id="bass-slider" min="0" max="15" step="0.5" value="0" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-bold italic">Velocidade</span>
+                <span class="font-mono text-xs ui-accent-text" id="speed-val">1.00x</span>
+              </div>
+              <input type="range" id="speed-slider" min="0.5" max="2.0" step="0.05" value="1.0" class="w-full" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TELA 5: CONFIGURAÇÕES & ESTÚDIO VISUAL (PRINTS 7 E 9)     -->
+      <!-- ========================================================= -->
+      <section id="view-settings" class="hidden px-5 pt-2 pb-16 space-y-4">
+        <div class="flex items-center justify-between">
+          <button onclick="switchView('library')" class="w-9 h-9 rounded-full bg-white/[0.07] flex items-center justify-center text-base">
+            <i class="ph-bold ph-caret-left"></i>
+          </button>
+          <div class="flex gap-1.5">
+            <button onclick="exportPresetJSON()" class="px-3 py-1.5 rounded-full ui-card text-xs font-sans font-semibold flex items-center gap-1">
+              <i class="ph-bold ph-export"></i> Exportar
+            </button>
+            <button onclick="document.getElementById('input-import-json').click()" class="px-3 py-1.5 rounded-full ui-card text-xs font-sans font-semibold flex items-center gap-1">
+              <i class="ph-bold ph-download-simple"></i> Importar
+            </button>
+          </div>
+        </div>
+
+        <h2 class="text-2xl font-sans font-extrabold">Configurações</h2>
+
+        <!-- Bloco agrupado estilo Lark Player -->
+        <div class="ui-card divide-y divide-white/[0.05] text-xs">
+          <div onclick="cycleSleepTimer()" class="p-4 flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-3.5">
+              <i class="ph ph-timer text-lg opacity-75"></i>
+              <span class="font-bold italic text-sm">Timer (Sleep Timer)</span>
+            </div>
+            <span class="opacity-65 italic flex items-center gap-1"><span id="sleep-timer-label">Desligado</span> <i class="ph-bold ph-caret-right"></i></span>
+          </div>
+
+          <div onclick="document.getElementById('input-files').click()" class="p-4 flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-3.5">
+              <i class="ph ph-music-notes-plus text-lg opacity-75"></i>
+              <span class="font-bold italic text-sm">Carregar Músicas Locais</span>
+            </div>
+            <span class="opacity-65 italic flex items-center gap-1">MP3 / FLAC <i class="ph-bold ph-caret-right"></i></span>
+          </div>
+
+          <div onclick="document.getElementById('input-folder').click()" class="p-4 flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-3.5">
+              <i class="ph ph-folders text-lg opacity-75"></i>
+              <span class="font-bold italic text-sm">Carregar Pasta Completa</span>
+            </div>
+            <span class="opacity-65 italic flex items-center gap-1">Abrir <i class="ph-bold ph-caret-right"></i></span>
+          </div>
+        </div>
+
+        <!-- Estúdio Visual Completo -->
+        <div class="ui-card p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-sans font-bold uppercase tracking-wider opacity-75">Tema & Cores</h3>
+            <button onclick="resetVisualDefaults()" class="text-[11px] text-rose-400 font-sans font-semibold">Restaurar Padrão</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2" id="themes-grid"></div>
+
+          <label class="flex items-center justify-between cursor-pointer pt-1">
+            <div>
+              <p class="text-xs font-bold italic">Cor Dinâmica da Capa</p>
+              <p class="text-[11px] opacity-60">Adapta o destaque pela música atual</p>
+            </div>
+            <input type="checkbox" id="dynamic-cover-check" class="w-4 h-4 accent-[#f28b66]" />
+          </label>
+
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-black/25">
+            <span class="text-xs font-bold italic">Cor de Destaque Manual</span>
+            <input type="color" id="accent-color-picker" value="#f28b66" class="w-8 h-7 rounded cursor-pointer border-0 bg-transparent" />
+          </div>
+        </div>
+
+        <div class="ui-card p-4 space-y-3.5">
+          <h3 class="text-xs font-sans font-bold uppercase tracking-wider opacity-75">Palco, GIF & Visualizador</h3>
+
+          <div>
+            <p class="text-xs font-bold italic mb-1.5">Modo da Tela de Reprodução</p>
+            <div class="grid grid-cols-5 gap-1 text-[10px] font-sans">
+              <button onclick="setScreenLayout('cover')" id="vis-lay-cover" class="custom-btn py-2 font-semibold border border-white/10">Capa</button>
+              <button onclick="setScreenLayout('vinyl')" id="vis-lay-vinyl" class="custom-btn py-2 font-semibold border border-white/10">Vinil</button>
+              <button onclick="setScreenLayout('immersive')" id="vis-lay-immersive" class="custom-btn py-2 font-semibold border border-white/10">Imersivo</button>
+              <button onclick="setScreenLayout('gif')" id="vis-lay-gif" class="custom-btn py-2 font-semibold border border-white/10">GIF</button>
+              <button onclick="setScreenLayout('lyrics')" id="vis-lay-lyrics" class="custom-btn py-2 font-semibold border border-white/10">Letra</button>
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-black/25 space-y-2 border border-white/5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold italic flex items-center gap-1.5"><i class="ph-bold ph-gif ui-accent-text text-base"></i> GIF Animado no Palco</span>
+              <button onclick="document.getElementById('input-gif-file').click()" class="custom-btn px-2.5 py-1 ui-accent-soft text-[11px] font-sans font-semibold">
+                Escolher .GIF
+              </button>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-[10px] font-sans">
+              <button onclick="selectBuiltInGif(0)" class="custom-btn py-1.5 bg-white/5 hover:bg-white/10 font-semibold border border-white/10">Ondas Neon</button>
+              <button onclick="selectBuiltInGif(1)" class="custom-btn py-1.5 bg-white/5 hover:bg-white/10 font-semibold border border-white/10">Orbital Pulse</button>
+              <button onclick="selectBuiltInGif(2)" class="custom-btn py-1.5 bg-white/5 hover:bg-white/10 font-semibold border border-white/10">Grade Synth</button>
+            </div>
+          </div>
+
+          <div>
+            <p class="text-xs font-bold italic mb-1.5">Estilo de Fundo</p>
+            <div class="grid grid-cols-5 gap-1 text-[10px] font-sans">
+              <button onclick="setBgStyle('cover-art')" id="bg-btn-cover-art" class="custom-btn py-2 font-semibold border border-white/10">Capa</button>
+              <button onclick="setBgStyle('custom-photo')" id="bg-btn-custom-photo" class="custom-btn py-2 font-semibold border border-white/10">Foto</button>
+              <button onclick="setBgStyle('neon')" id="bg-btn-neon" class="custom-btn py-2 font-semibold border border-white/10">Neon</button>
+              <button onclick="setBgStyle('gradient')" id="bg-btn-gradient" class="custom-btn py-2 font-semibold border border-white/10">Degradê</button>
+              <button onclick="setBgStyle('solid')" id="bg-btn-solid" class="custom-btn py-2 font-semibold border border-white/10">Sólido</button>
+            </div>
+          </div>
+
+          <!-- Painel de Foto de Fundo do Celular -->
+          <div class="p-2.5 rounded-xl bg-black/25 space-y-2.5 border border-white/5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold italic flex items-center gap-1.5"><i class="ph-bold ph-image-square ui-accent-text text-base"></i> Foto de Fundo (Galeria)</span>
+              <div class="flex items-center gap-1.5">
+                <button onclick="document.getElementById('input-bg-photo').click()" class="custom-btn px-2.5 py-1 ui-accent-bg text-[11px] font-sans font-semibold">
+                  Escolher Foto
+                </button>
+                <button onclick="clearCustomBgPhoto()" id="btn-clear-bg-photo" class="hidden custom-btn px-2 py-1 bg-white/10 text-[11px] font-sans" title="Remover foto">
+                  <i class="ph-bold ph-trash"></i>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="italic">Intensidade da Foto / Capa</span>
+                <span class="font-mono ui-accent-text" id="cover-bg-val">22%</span>
+              </div>
+              <input type="range" id="cover-bg-slider" min="0" max="90" value="22" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="italic">Desfoque (Blur) do Fundo</span>
+                <span class="font-mono ui-accent-text" id="cover-blur-val">42px</span>
+              </div>
+              <input type="range" id="cover-blur-slider" min="0" max="60" value="42" class="w-full" />
+            </div>
+          </div>
+
+          <div>
+            <p class="text-xs font-bold italic mb-1.5">Visualizador de Espectro</p>
+            <div class="grid grid-cols-3 gap-1.5 text-[11px] font-sans">
+              <button onclick="setVisualizerMode('bars')" id="viz-opt-bars" class="custom-btn py-2 font-semibold border border-white/10">Barras</button>
+              <button onclick="setVisualizerMode('mirror')" id="viz-opt-mirror" class="custom-btn py-2 font-semibold border border-white/10">Espelho</button>
+              <button onclick="setVisualizerMode('circular')" id="viz-opt-circular" class="custom-btn py-2 font-semibold border border-white/10">Circular</button>
+              <button onclick="setVisualizerMode('wave')" id="viz-opt-wave" class="custom-btn py-2 font-semibold border border-white/10">Onda</button>
+              <button onclick="setVisualizerMode('particles')" id="viz-opt-particles" class="custom-btn py-2 font-semibold border border-white/10">Partículas</button>
+              <button onclick="setVisualizerMode('off')" id="viz-opt-off" class="custom-btn py-2 font-semibold border border-white/10">Oculto</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="italic">Arredondamento dos Cantos</span>
+              <span class="font-mono ui-accent-text" id="corner-val">22px</span>
+            </div>
+            <input type="range" id="corner-slider" min="0" max="32" value="22" class="w-full" />
+          </div>
+
+          <div>
+            <p class="text-xs font-bold italic mb-1.5">Tipografia (14 Fontes)</p>
+            <div class="grid grid-cols-3 gap-1.5 text-xs" id="fonts-grid"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MINI-PLAYER INFERIOR FLUTUANTE (ESTILO LARK PLAYER)       -->
+    <!-- ========================================================= -->
+    <div id="mini-bar" onclick="switchView('player')" class="relative z-20 px-4 py-2.5 ui-glass rounded-t-3xl flex items-center justify-between gap-3 cursor-pointer shadow-2xl">
+      <img id="mini-art" src="" class="w-12 h-12 rounded-2xl object-cover flex-shrink-0 shadow-md" />
+      <div class="min-w-0 flex-1">
+        <p id="mini-name" class="text-sm font-bold italic ui-accent-text truncate">Pulso NYLZ</p>
+        <p id="mini-sub" class="text-[11px] italic opacity-65 truncate">NYLZ Synth Lab</p>
+      </div>
+      <div class="flex items-center gap-3 flex-shrink-0" onclick="event.stopPropagation()">
+        <button onclick="cycleRepeat()" class="text-xl ui-accent-text opacity-90 hover:opacity-100 p-1" title="Modo de repetição">
+          <i class="ph-bold ph-repeat" id="repeat-icon"></i>
+        </button>
+
+        <!-- Botão Play/Pause dentro do anel circular -->
+        <button onclick="togglePlay()" class="relative w-11 h-11 rounded-full flex items-center justify-center text-base">
+          <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 44 44">
+            <circle cx="22" cy="22" r="19" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="2.5"></circle>
+            <circle id="mini-progress-ring" cx="22" cy="22" r="19" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="119.38" stroke-dashoffset="119.38" stroke-linecap="round"></circle>
+          </svg>
+          <i class="ph-fill ph-play" id="mini-play"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- MODAL: EDITAR FAIXA, CAPA & LETRA -->
+    <div id="metadata-modal" class="hidden absolute inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="ui-card w-full max-h-[88vh] overflow-y-auto no-scrollbar p-4 space-y-3.5 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-sans font-bold">Editar Faixa & Letra</h3>
+          <button onclick="closeMetadataModal()" class="p-1 opacity-70 hover:opacity-100"><i class="ph-bold ph-x text-lg"></i></button>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <img id="modal-cover-img" src="" class="w-14 h-14 rounded-2xl object-cover border border-white/15" />
+          <button onclick="document.getElementById('input-cover-img').click()" class="custom-btn px-3 py-2 ui-accent-soft text-xs font-sans font-semibold flex items-center gap-1.5">
+            <i class="ph-bold ph-image"></i> Trocar Capa
+          </button>
+        </div>
+
+        <div class="space-y-2 text-xs font-sans">
+          <div>
+            <label class="opacity-70 block mb-1">Título</label>
+            <input type="text" id="modal-title" class="w-full px-3 py-2 rounded-xl bg-black/35 border border-white/10 focus:outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="opacity-70 block mb-1">Artista</label>
+              <input type="text" id="modal-artist" class="w-full px-3 py-2 rounded-xl bg-black/35 border border-white/10 focus:outline-none" />
+            </div>
+            <div>
+              <label class="opacity-70 block mb-1">Álbum / Pasta</label>
+              <input type="text" id="modal-album" class="w-full px-3 py-2 rounded-xl bg-black/35 border border-white/10 focus:outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="opacity-70 block mb-1">Letra (Suporta tempo [mm:ss] ou texto simples)</label>
+            <textarea id="modal-lyrics" rows="5" placeholder="[00:00] Primeira linha&#10;[00:08] Segunda linha..." class="w-full p-2.5 rounded-xl bg-black/35 border border-white/10 font-mono text-[11px] focus:outline-none"></textarea>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1 font-sans">
+          <button onclick="closeMetadataModal()" class="custom-btn px-3.5 py-2 text-xs font-semibold opacity-75">Cancelar</button>
+          <button onclick="saveMetadataModal()" class="custom-btn px-4 py-2 text-xs font-semibold ui-accent-bg">Salvar</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Elemento HTML5 Audio oculto para arquivos locais reais -->
+  <audio id="native-audio" crossorigin="anonymous"></audio>
+
+  <script>
+    /**
+     * ============================================================================
+     * NYLZ PLAYER STUDIO v2.0 — MOTOR DE ÁUDIO, EQUALIZADOR 10 BANDAS & ESTÚDIO UI
+     * ============================================================================
+     */
+
+    const STORAGE_KEY = 'nylzplayer_v2_visual_config';
+
+    // Estado de Reprodução e Fila
+    let playlist = [];
+    let currentIndex = 0;
+    let isPlaying = false;
+    let isShuffle = false;
+    let repeatMode = 'all'; // 'off' | 'all' | 'one'
+    let filterFavoritesOnly = false;
+    let filterLyricsOnly = false;
+    let editingIndex = null;
+    let tempCoverDataUrl = null;
+    let activeView = 'library';
+    let activeCategory = 'musicas';
+
+    // Sleep Timer
+    let sleepMinutesOption = 0;
+    let sleepRemainingSec = 0;
+    let sleepInterval = null;
+
+    // Configuração Visual Padrão (Tema Holofote / Médio inspirado nos prints)
+    const defaultVisual = {
+      themeName: 'Holofote Coral',
+      accent: '#f28b66',
+      bgApp: '#1f1916',
+      bgSurface: '#2b221e',
+      textPrimary: '#f7f3f0',
+      dynamicCover: false,
+      screenLayout: 'cover',   // 'cover' | 'vinyl' | 'immersive' | 'gif' | 'lyrics'
+      bgStyle: 'cover-art',    // 'cover-art' | 'custom-photo' | 'solid' | 'neon' | 'gradient'
+      coverBgOpacity: 22,
+      coverBgBlur: 42,
+      customBgPhotoUrl: '',
+      visualizer: 'bars',      // 'bars' | 'mirror' | 'circular' | 'wave' | 'particles' | 'off'
+      cornerRadius: 22,
+      btnStyle: 'filled',
+      fontStyle: 'Lora',
+      customGifUrl: ''
+    };
+    let visualConfig = { ...defaultVisual };
+
+    // Referências Web Audio API e Sintetizador Interno
+    const audioEl = document.getElementById('native-audio');
+    let audioCtx = null;
+    let mediaSource = null;
+    let analyser = null;
+    let gainNode = null;
+    let bassBoostNode = null;
+    let eqNodes = [];
+    const eqFreqs = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+    const eqBandLabels = ['31', '63', '125', '250', '500', '1K', '2K', '4K', '8K', '16K'];
+
+    let synthStepTimer = null;
+    let synthClockTimer = null;
+    let synthStep = 0;
+    let synthCurrentSec = 0;
+
+    // --- GERADOR DE CAPA SVG & ANIMAÇÕES GIF ---
+    function createBuiltInAnimatedSvg(variant, c1, c2) {
+      if (variant === 1) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+          <rect width="400" height="400" fill="#171210"/>
+          <circle cx="200" cy="200" r="40" fill="none" stroke="${c1}" stroke-width="4">
+            <animate attributeName="r" values="35;165;35" dur="3.4s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="1;0.15;1" dur="3.4s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="200" cy="200" r="80" fill="none" stroke="${c2}" stroke-width="3">
+            <animate attributeName="r" values="155;40;155" dur="3.4s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="200" cy="200" r="24" fill="${c1}"/>
+        </svg>`;
+        return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+      }
+      if (variant === 2) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+          <defs><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1a0f0c"/><stop offset="100%" stop-color="${c1}"/></linearGradient></defs>
+          <rect width="400" height="400" fill="url(#g2)"/>
+          <circle cx="200" cy="175" r="78" fill="${c2}" opacity="0.85"/>
+          <rect x="0" y="215" width="400" height="185" fill="#120d0b" opacity="0.88"/>
+          <line x1="0" y1="245" x2="400" y2="245" stroke="${c1}" stroke-width="2"><animate attributeName="y1" values="225;265;225" dur="1.8s" repeatCount="indefinite"/><animate attributeName="y2" values="225;265;225" dur="1.8s" repeatCount="indefinite"/></line>
+          <line x1="0" y1="295" x2="400" y2="295" stroke="${c2}" stroke-width="2.5"><animate attributeName="y1" values="275;325;275" dur="1.8s" repeatCount="indefinite"/><animate attributeName="y2" values="275;325;275" dur="1.8s" repeatCount="indefinite"/></line>
+        </svg>`;
+        return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+      }
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+        <defs><linearGradient id="g0" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs>
+        <rect width="400" height="400" fill="#171210"/>
+        <circle cx="150" cy="180" r="115" fill="url(#g0)" opacity="0.72">
+          <animate attributeName="cx" values="130;265;130" dur="4.5s" repeatCount="indefinite"/>
+          <animate attributeName="cy" values="160;240;160" dur="3.8s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="250" cy="230" r="95" fill="${c2}" opacity="0.55">
+          <animate attributeName="cx" values="265;135;265" dur="4.2s" repeatCount="indefinite"/>
+        </circle>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function getActiveStageMedia(track) {
+      if (visualConfig.screenLayout === 'gif') {
+        return visualConfig.customGifUrl || createBuiltInAnimatedSvg(0, visualConfig.accent, '#ff7a00');
+      }
+      return track ? track.cover : '';
+    }
+
+    function createSvgCover(label, c1, c2) {
+      const initials = (label || 'AP').slice(0, 2).toUpperCase();
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+          <defs>
+            <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="${c2}"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="400" fill="url(#grad)"/>
+          <circle cx="320" cy="85" r="130" fill="rgba(255,255,255,0.12)"/>
+          <circle cx="75" cy="335" r="145" fill="rgba(0,0,0,0.25)"/>
+          <circle cx="200" cy="200" r="95" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="3"/>
+          <text x="200" y="220" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="800" font-size="68">${initials}</text>
+        </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    // --- 3 FAIXAS DEMO SINTETIZADAS ---
+    function loadBuiltInDemos() {
+      playlist = [
+        {
+          id: 'demo-synthwave',
+          title: 'Pulso NYLZ',
+          artist: 'NYLZ Synth Lab',
+          album: 'Demo Eletrônica',
+          folder: 'SnapTube Audio',
+          duration: 72,
+          format: 'SYNTH',
+          metaSub: '48kHz • Motor Eletrônico',
+          isSynth: true,
+          wave: 'triangle',
+          tempoMs: 250,
+          notes: [220.00, 261.63, 329.63, 392.00, 440.00, 392.00, 329.63, 261.63],
+          cover: createSvgCover('NY', '#f28b66', '#b91c1c'),
+          dominantColor: '#f28b66',
+          favorite: true,
+          lyrics: `[00:00] Te dou a sensação de escolha\n[00:06] Motor de áudio Web Audio API ativo\n[00:12] Experimente o Equalizador de 10 Bandas\n[00:18] Alterne entre Capa, Vinil, Imersivo, GIF e Letra\n[00:25] Carregue seus arquivos MP3, FLAC ou WAV locais\n[00:34] Personalize cores, cantos, fontes e fundo\n[00:44] Todas as alterações são salvas no aparelho`
+        },
+        {
+          id: 'demo-subbass',
+          title: 'Subgrave Noturno',
+          artist: 'NYLZ Low-End',
+          album: 'Teste de Graves',
+          folder: 'WhatsApp Audio',
+          duration: 64,
+          format: 'SYNTH',
+          metaSub: '48kHz • Sub-Bass Loop',
+          isSynth: true,
+          wave: 'sawtooth',
+          tempoMs: 210,
+          notes: [82.41, 82.41, 98.00, 110.00, 73.42, 73.42, 98.00, 123.47],
+          cover: createSvgCover('SN', '#d97706', '#7c2d12'),
+          dominantColor: '#f59e0b',
+          favorite: false,
+          lyrics: `[00:00] Teste de resposta em baixas frequências\n[00:08] Vá no Equalizador e aumente 31Hz e 63Hz\n[00:16] Ative o Reforço de graves para mais impacto\n[00:26] O espectro em tempo real acompanha cada grave`
+        },
+        {
+          id: 'demo-ambient',
+          title: 'Horizonte Cristal',
+          artist: 'NYLZ Ambient',
+          album: 'Paisagem Sonora',
+          folder: 'Download',
+          duration: 84,
+          format: 'SYNTH',
+          metaSub: '48kHz • Atmosférico',
+          isSynth: true,
+          wave: 'sine',
+          tempoMs: 340,
+          notes: [329.63, 392.00, 493.88, 587.33, 659.25, 587.33, 493.88, 392.00],
+          cover: createSvgCover('HC', '#ea580c', '#9a3412'),
+          dominantColor: '#fb923c',
+          favorite: false,
+          lyrics: `[00:00] Atmosfera cristalina em ondas senoidais\n[00:10] Ideal para testar o Sleep Timer nas configurações\n[00:22] Toque no ícone de pasta no topo para importar`
+        }
+      ];
+    }
+
+    // --- MOTOR WEB AUDIO API ---
+    function initAudioEngine() {
+      if (audioCtx) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return;
+      }
+
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioCtx();
+
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.82;
+
+      gainNode = audioCtx.createGain();
+      gainNode.gain.value = 0.85;
+
+      bassBoostNode = audioCtx.createBiquadFilter();
+      bassBoostNode.type = 'lowshelf';
+      bassBoostNode.frequency.value = 95;
+      bassBoostNode.gain.value = 0;
+
+      eqNodes = eqFreqs.map((freq, idx) => {
+        const biquad = audioCtx.createBiquadFilter();
+        biquad.type = idx === 0 ? 'lowshelf' : (idx === eqFreqs.length - 1 ? 'highshelf' : 'peaking');
+        biquad.frequency.value = freq;
+        biquad.Q.value = 1.4;
+        biquad.gain.value = 0;
+        return biquad;
+      });
+
+      mediaSource = audioCtx.createMediaElementSource(audioEl);
+      let chain = mediaSource;
+      eqNodes.forEach(node => {
+        chain.connect(node);
+        chain = node;
+      });
+      chain.connect(bassBoostNode);
+      bassBoostNode.connect(gainNode);
+      gainNode.connect(analyser);
+      analyser.connect(audioCtx.destination);
+    }
+
+    function startSynthEngine(track) {
+      stopSynthEngine();
+      initAudioEngine();
+
+      const triggerNote = () => {
+        if (!isPlaying || !track.isSynth) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+
+        const speed = parseFloat(document.getElementById('speed-slider').value);
+        const freq = track.notes[synthStep % track.notes.length];
+        osc.type = track.wave || 'triangle';
+        osc.frequency.setValueAtTime(freq * (0.85 + speed * 0.15), now);
+
+        env.gain.setValueAtTime(0.001, now);
+        env.gain.exponentialRampToValueAtTime(0.15, now + 0.03);
+        env.gain.exponentialRampToValueAtTime(0.001, now + (track.tempoMs / 1000) * 0.92);
+
+        osc.connect(env);
+        env.connect(eqNodes[0]);
+
+        osc.start(now);
+        osc.stop(now + (track.tempoMs / 1000));
+        synthStep++;
+      };
+
+      triggerNote();
+      const speed = parseFloat(document.getElementById('speed-slider').value);
+      synthStepTimer = setInterval(triggerNote, track.tempoMs / speed);
+
+      synthClockTimer = setInterval(() => {
+        if (!isPlaying) return;
+        const currSpeed = parseFloat(document.getElementById('speed-slider').value);
+        synthCurrentSec += 0.25 * currSpeed;
+        if (synthCurrentSec >= track.duration) {
+          onTrackComplete();
+        } else {
+          updateTimeAndLyrics(synthCurrentSec, track.duration);
+        }
+      }, 250);
+    }
+
+    function stopSynthEngine() {
+      if (synthStepTimer) clearInterval(synthStepTimer);
+      if (synthClockTimer) clearInterval(synthClockTimer);
+      synthStepTimer = null;
+      synthClockTimer = null;
+    }
+
+    // --- CONTROLE DE REPRODUÇÃO ---
+    function selectTrack(index, autoPlay = true) {
+      if (!playlist.length) return;
+      currentIndex = (index + playlist.length) % playlist.length;
+      const track = playlist[currentIndex];
+
+      stopSynthEngine();
+      audioEl.pause();
+      audioEl.currentTime = 0;
+      synthCurrentSec = 0;
+      synthStep = 0;
+
+      document.getElementById('track-title').textContent = track.title;
+      document.getElementById('track-artist').textContent = track.artist;
+      document.getElementById('track-badge').textContent = track.format;
+      document.getElementById('track-meta-sub').textContent = track.metaSub;
+
+      const stageSrc = getActiveStageMedia(track);
+      document.getElementById('player-cover').src = stageSrc;
+      updateBackgroundLayerImage(stageSrc);
+
+      // Atualiza Mini-player inferior e mini-players das gavetas Fila / EQ
+      ['mini-art', 'q-top-art', 'eq-top-art'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.src = track.cover;
+      });
+      ['mini-name', 'q-top-title', 'eq-top-title'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = track.title;
+      });
+      ['mini-sub', 'q-top-artist', 'eq-top-artist'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = track.artist;
+      });
+
+      renderLyricsBox(track.lyrics || '');
+      refreshFavButton();
+      updateTimeAndLyrics(0, track.duration || 0);
+      renderQueue();
+      renderDrawerQueue();
+      updateLibrarySubviews();
+      updateSystemMediaSession(track);
+
+      if (visualConfig.dynamicCover && track.dominantColor) {
+        applyAccentColor(track.dominantColor, false);
+      }
+
+      if (!track.isSynth && track.url) {
+        audioEl.src = track.url;
+        audioEl.playbackRate = parseFloat(document.getElementById('speed-slider').value);
+      }
+
+      if (autoPlay) {
+        playCurrentTrack();
+      } else {
+        isPlaying = false;
+        syncPlayButtons();
+      }
+    }
+
+    function playCurrentTrack() {
+      const track = playlist[currentIndex];
+      if (!track) return;
+      initAudioEngine();
+      isPlaying = true;
+      syncPlayButtons();
+
+      if (track.isSynth) {
+        startSynthEngine(track);
+      } else {
+        audioEl.play().catch(() => {
+          isPlaying = false;
+          syncPlayButtons();
+          showToast('Toque em Play novamente para liberar o áudio');
+        });
+      }
+    }
+
+    function togglePlay() {
+      if (!playlist.length) return;
+      if (isPlaying) {
+        isPlaying = false;
+        syncPlayButtons();
+        stopSynthEngine();
+        audioEl.pause();
+      } else {
+        playCurrentTrack();
+      }
+    }
+
+    function syncPlayButtons() {
+      const cls = isPlaying ? 'ph-fill ph-pause' : 'ph-fill ph-play';
+      ['play-icon', 'mini-play', 'q-top-play', 'eq-top-play'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.className = cls;
+      });
+      const artCard = document.getElementById('art-card');
+      if (artCard) artCard.classList.toggle('vinyl-paused', !isPlaying);
+
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+      }
+    }
+
+    function updateSystemMediaSession(track) {
+      if (!('mediaSession' in navigator) || !track) return;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: track.title,
+          artist: track.artist,
+          album: track.album || 'NYLZ Player Studio',
+          artwork: track.cover ? [{ src: track.cover, sizes: '512x512', type: 'image/png' }] : []
+        });
+        navigator.mediaSession.setActionHandler('play', () => { if (!isPlaying) togglePlay(); });
+        navigator.mediaSession.setActionHandler('pause', () => { if (isPlaying) togglePlay(); });
+        navigator.mediaSession.setActionHandler('previoustrack', () => prevTrack());
+        navigator.mediaSession.setActionHandler('nexttrack', () => nextTrack());
+      } catch (e) {}
+    }
+
+    function nextTrack() {
+      if (!playlist.length) return;
+      if (isShuffle && playlist.length > 1) {
+        let randIdx;
+        do {
+          randIdx = Math.floor(Math.random() * playlist.length);
+        } while (randIdx === currentIndex);
+        selectTrack(randIdx, true);
+      } else {
+        selectTrack(currentIndex + 1, true);
+      }
+    }
+
+    function prevTrack() {
+      if (!playlist.length) return;
+      const track = playlist[currentIndex];
+      const elapsed = track.isSynth ? synthCurrentSec : audioEl.currentTime;
+      if (elapsed > 3) {
+        seekToSeconds(0);
+      } else {
+        selectTrack(currentIndex - 1, true);
+      }
+    }
+
+    function onTrackComplete() {
+      if (repeatMode === 'one') {
+        seekToSeconds(0);
+        playCurrentTrack();
+        return;
+      }
+      if (repeatMode === 'off' && !isShuffle && currentIndex === playlist.length - 1) {
+        isPlaying = false;
+        stopSynthEngine();
+        syncPlayButtons();
+        seekToSeconds(0);
+        return;
+      }
+      nextTrack();
+    }
+
+    function toggleShuffle() {
+      isShuffle = !isShuffle;
+      const btn = document.getElementById('shuffle-btn');
+      if (btn) {
+        btn.classList.toggle('ui-accent-bg', isShuffle);
+        btn.classList.toggle('bg-white/[0.07]', !isShuffle);
+      }
+      showToast(isShuffle ? 'Ordem aleatória ativada' : 'Ordem sequencial');
+    }
+
+    function setSpecificRepeat(mode) {
+      repeatMode = (repeatMode === mode) ? 'off' : mode;
+      syncRepeatUI();
+    }
+
+    function cycleRepeat() {
+      const order = ['all', 'one', 'off'];
+      repeatMode = order[(order.indexOf(repeatMode) + 1) % order.length];
+      syncRepeatUI();
+    }
+
+    function syncRepeatUI() {
+      const icon = document.getElementById('repeat-icon');
+      const qOne = document.getElementById('q-rep-one');
+      const qAll = document.getElementById('q-rep-all');
+
+      if (qOne) {
+        qOne.classList.toggle('ui-accent-bg', repeatMode === 'one');
+        qOne.classList.toggle('bg-white/[0.07]', repeatMode !== 'one');
+      }
+      if (qAll) {
+        qAll.classList.toggle('ui-accent-bg', repeatMode === 'all');
+        qAll.classList.toggle('bg-white/[0.07]', repeatMode !== 'all');
+      }
+
+      if (repeatMode === 'off') {
+        if (icon) icon.className = 'ph-bold ph-repeat opacity-45';
+        showToast('Repetição desativada');
+      } else if (repeatMode === 'all') {
+        if (icon) icon.className = 'ph-bold ph-repeat';
+        showToast('Repetir toda a fila');
+      } else {
+        if (icon) icon.className = 'ph-bold ph-repeat-once';
+        showToast('Repetir faixa atual');
+      }
+    }
+
+    // --- SLEEP TIMER ---
+    function cycleSleepTimer() {
+      const options = [0, 15, 30, 60];
+      sleepMinutesOption = options[(options.indexOf(sleepMinutesOption) + 1) % options.length];
+      if (sleepInterval) clearInterval(sleepInterval);
+
+      const labelEl = document.getElementById('sleep-timer-label');
+      if (sleepMinutesOption === 0) {
+        sleepRemainingSec = 0;
+        labelEl.textContent = 'Desligado';
+        showToast('Sleep Timer desativado');
+        return;
+      }
+
+      sleepRemainingSec = sleepMinutesOption * 60;
+      labelEl.textContent = `${sleepMinutesOption} min`;
+      showToast(`Pausa automática em ${sleepMinutesOption} min`);
+
+      sleepInterval = setInterval(() => {
+        if (!isPlaying) return;
+        sleepRemainingSec--;
+        const minsLeft = Math.ceil(sleepRemainingSec / 60);
+        labelEl.textContent = `${minsLeft} min`;
+
+        if (sleepRemainingSec <= 0) {
+          clearInterval(sleepInterval);
+          sleepMinutesOption = 0;
+          labelEl.textContent = 'Desligado';
+          if (isPlaying) togglePlay();
+          showToast('Sleep Timer concluído — música pausada');
+        }
+      }, 1000);
+    }
+
+    // --- PROGRESSO & LETRAS SINCRONIZADAS (LRC) ---
+    let parsedLyrics = [];
+
+    function renderLyricsBox(rawText) {
+      const box = document.getElementById('lyrics-lines-box');
+      const inlineEl = document.getElementById('inline-lyric-line');
+      parsedLyrics = [];
+      if (!rawText || !rawText.trim()) {
+        box.innerHTML = `<p class="text-xs opacity-60">Nenhuma letra nesta faixa.</p>
+          <button onclick="openMetadataModal(currentIndex)" class="custom-btn px-3 py-1.5 ui-accent-soft text-xs font-sans font-semibold mt-2">Adicionar Letra</button>`;
+        if (inlineEl) inlineEl.textContent = 'Toque nos 3 pontos para adicionar letra';
+        return;
+      }
+
+      const lines = rawText.split('\n');
+      const regex = /^\[(\d{1,2}):(\d{2})(?:\.\d{1,3})?\]\s*(.*)$/;
+
+      lines.forEach((line, i) => {
+        const match = line.trim().match(regex);
+        if (match) {
+          const sec = parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+          parsedLyrics.push({ time: sec, text: match[3] || '♪' });
+        } else if (line.trim()) {
+          parsedLyrics.push({ time: i * 6, text: line.trim() });
+        }
+      });
+
+      if (inlineEl && parsedLyrics[0]) inlineEl.textContent = parsedLyrics[0].text;
+
+      box.innerHTML = parsedLyrics.map((item, idx) => `
+        <p id="lrc-line-${idx}" onclick="seekToSeconds(${item.time})" class="text-sm italic leading-relaxed opacity-45 hover:opacity-90 cursor-pointer transition-all duration-300">
+          ${escapeHtml(item.text)}
+        </p>
+      `).join('');
+    }
+
+    function updateTimeAndLyrics(currSec, totalSec) {
+      document.getElementById('curr-time').textContent = formatShortTime(currSec);
+      document.getElementById('tot-time').textContent = formatShortTime(totalSec);
+
+      const pct = totalSec > 0 ? Math.min(100, (currSec / totalSec) * 100) : 0;
+
+      // Atualiza barra circular do mini-player
+      const ring = document.getElementById('mini-progress-ring');
+      if (ring) {
+        const circumference = 119.38;
+        ring.style.strokeDashoffset = circumference - (pct / 100) * circumference;
+      }
+      ['q-top-progress', 'eq-top-progress'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.width = `${pct}%`;
+      });
+
+      const seekSlider = document.getElementById('seek-slider');
+      if (!seekSlider.dataset.dragging && totalSec > 0) {
+        seekSlider.value = pct;
+      }
+
+      if (parsedLyrics.length > 0) {
+        let activeIdx = 0;
+        for (let i = 0; i < parsedLyrics.length; i++) {
+          if (currSec >= parsedLyrics[i].time) activeIdx = i;
+          else break;
+        }
+        const inlineEl = document.getElementById('inline-lyric-line');
+        if (inlineEl && parsedLyrics[activeIdx]) {
+          inlineEl.textContent = parsedLyrics[activeIdx].text;
+        }
+
+        if (visualConfig.screenLayout === 'lyrics') {
+          parsedLyrics.forEach((_, idx) => {
+            const el = document.getElementById(`lrc-line-${idx}`);
+            if (!el) return;
+            if (idx === activeIdx) {
+              el.classList.add('ui-accent-text', 'font-bold', 'scale-105', 'opacity-100');
+              el.classList.remove('opacity-45');
+            } else {
+              el.classList.remove('ui-accent-text', 'font-bold', 'scale-105', 'opacity-100');
+              el.classList.add('opacity-45');
+            }
+          });
+        }
+      }
+    }
+
+    function seekToSeconds(sec) {
+      const track = playlist[currentIndex];
+      if (!track) return;
+      const clamped = Math.max(0, Math.min(sec, track.duration || 0));
+      if (track.isSynth) {
+        synthCurrentSec = clamped;
+      } else if (audioEl.duration) {
+        audioEl.currentTime = clamped;
+      }
+      updateTimeAndLyrics(clamped, track.duration || 0);
+    }
+
+    const seekSliderEl = document.getElementById('seek-slider');
+    seekSliderEl.addEventListener('input', (e) => {
+      seekSliderEl.dataset.dragging = 'true';
+      const track = playlist[currentIndex];
+      if (track && track.duration) {
+        const previewSec = (parseFloat(e.target.value) / 100) * track.duration;
+        document.getElementById('curr-time').textContent = formatShortTime(previewSec);
+      }
+    });
+    seekSliderEl.addEventListener('change', (e) => {
+      delete seekSliderEl.dataset.dragging;
+      const track = playlist[currentIndex];
+      if (track && track.duration) {
+        seekToSeconds((parseFloat(e.target.value) / 100) * track.duration);
+      }
+    });
+
+    audioEl.addEventListener('timeupdate', () => {
+      const track = playlist[currentIndex];
+      if (track && !track.isSynth && audioEl.duration) {
+        track.duration = audioEl.duration;
+        updateTimeAndLyrics(audioEl.currentTime, audioEl.duration);
+      }
+    });
+    audioEl.addEventListener('ended', onTrackComplete);
+
+    // --- CARREGAMENTO DE ARQUIVOS LOCAIS ---
+    function handleLocalFiles(fileList) {
+      const files = Array.from(fileList).filter(f =>
+        f.type.startsWith('audio/') || /\.(mp3|flac|wav|ogg|m4a|aac)$/i.test(f.name)
+      );
+      if (!files.length) {
+        showToast('Nenhum arquivo de áudio válido encontrado');
+        return;
+      }
+
+      const palette = ['#f28b66', '#ea580c', '#d97706', '#e11d48', '#8b5cf6', '#0ea5e9'];
+      const wasOnlyDemo = playlist.every(t => t.isSynth);
+      if (wasOnlyDemo) playlist = [];
+
+      const startIdx = playlist.length;
+      files.forEach((file, i) => {
+        const url = URL.createObjectURL(file);
+        const cleanName = file.name.replace(/\.[^/.]+$/, '');
+        const parts = cleanName.split(' - ');
+        const artist = parts.length > 1 ? parts[0].trim() : 'Artista Local';
+        const title = parts.length > 1 ? parts.slice(1).join(' - ').trim() : cleanName;
+        const ext = (file.name.split('.').pop() || 'AUDIO').toUpperCase();
+        const folderPath = file.webkitRelativePath ? file.webkitRelativePath.split('/')[0] : 'Download';
+        const c1 = palette[(startIdx + i) % palette.length];
+        const c2 = palette[(startIdx + i + 2) % palette.length];
+
+        const trackObj = {
+          id: 'local-' + Date.now() + '-' + i,
+          title,
+          artist,
+          album: folderPath,
+          folder: folderPath,
+          duration: 0,
+          format: ext,
+          metaSub: `${(file.size / (1024 * 1024)).toFixed(1)} MB • ${folderPath}`,
+          isSynth: false,
+          url,
+          cover: createSvgCover(title, c1, c2),
+          dominantColor: c1,
+          favorite: false,
+          lyrics: ''
+        };
+
+        const tempAudio = new Audio(url);
+        tempAudio.addEventListener('loadedmetadata', () => {
+          trackObj.duration = tempAudio.duration || 0;
+          if (playlist[currentIndex]?.id === trackObj.id) {
+            updateTimeAndLyrics(0, trackObj.duration);
+          }
+          renderQueue();
+          renderDrawerQueue();
+        });
+
+        playlist.push(trackObj);
+      });
+
+      renderQueue();
+      renderDrawerQueue();
+      updateLibrarySubviews();
+      selectTrack(startIdx, true);
+      showToast(`${files.length} música(s) carregada(s)!`);
+    }
+
+    document.getElementById('input-files').addEventListener('change', (e) => {
+      handleLocalFiles(e.target.files);
+      e.target.value = '';
+    });
+    document.getElementById('input-folder').addEventListener('change', (e) => {
+      handleLocalFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    // --- RENDERIZAÇÃO DA BIBLIOTECA & FILA (ESTILO LARK PLAYER) ---
+    function toggleSearchBox() {
+      const box = document.getElementById('home-search-bar');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        document.getElementById('queue-search').focus();
+      }
+    }
+
+    function setLibraryCategory(cat) {
+      activeCategory = cat;
+      ['musicas', 'playlists', 'pastas', 'artistas', 'albuns'].forEach(c => {
+        const btn = document.getElementById(`cat-${c}`);
+        const sub = document.getElementById(`subcat-${c}`);
+        if (btn) {
+          btn.className = c === cat
+            ? 'px-4 py-2 rounded-full ui-pill-active whitespace-nowrap transition'
+            : 'px-4 py-2 rounded-full bg-white/[0.06] opacity-80 whitespace-nowrap transition';
+        }
+        if (sub) sub.classList.toggle('hidden', c !== cat);
+      });
+      updateLibrarySubviews();
+    }
+
+    function filterBySmartPlaylist(type) {
+      filterFavoritesOnly = (type === 'liked');
+      filterLyricsOnly = (type === 'lyrics');
+      setLibraryCategory('musicas');
+      renderQueue();
+    }
+
+    function updateLibrarySubviews() {
+      const liked = playlist.filter(t => t.favorite);
+      const withLyrics = playlist.filter(t => t.lyrics && t.lyrics.trim());
+      document.getElementById('liked-count-badge').textContent = liked.length;
+      document.getElementById('total-count-badge').textContent = playlist.length;
+      document.getElementById('lyrics-count-badge').textContent = withLyrics.length;
+      if (playlist[0]) {
+        document.getElementById('pl-recent-cover').src = playlist[0].cover;
+        document.getElementById('pl-lyrics-cover').src = (withLyrics[0] || playlist[0]).cover;
+      }
+
+      // Pastas agrupadas
+      const foldersMap = {};
+      playlist.forEach((t, idx) => {
+        const f = t.folder || 'Armazenamento Interno';
+        if (!foldersMap[f]) foldersMap[f] = [];
+        foldersMap[f].push({ ...t, idx });
+      });
+      document.getElementById('folders-dynamic-list').innerHTML = Object.entries(foldersMap).map(([folder, items]) => `
+        <div onclick="selectTrack(${items[0].idx}, true); switchView('player');" class="ui-card p-3.5 flex items-center justify-between cursor-pointer">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div class="w-14 h-14 rounded-2xl bg-[#ff8c24] flex items-center justify-center text-[#1f1916] text-3xl flex-shrink-0">
+              <i class="ph-fill ph-folder"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-bold italic truncate">${escapeHtml(folder)}</p>
+              <p class="text-[11px] opacity-60 italic truncate mt-0.5"><i class="ph ph-music-notes"></i> ${escapeHtml(items[0].title)}</p>
+            </div>
+          </div>
+          <span class="text-xs opacity-60 font-mono pl-2">${items.length}</span>
+        </div>
+      `).join('');
+
+      // Artistas agrupados
+      const artistsMap = {};
+      playlist.forEach((t, idx) => {
+        const a = t.artist || 'Desconhecido';
+        if (!artistsMap[a]) artistsMap[a] = [];
+        artistsMap[a].push({ ...t, idx });
+      });
+      document.getElementById('artists-dynamic-list').innerHTML = Object.entries(artistsMap).map(([artist, items]) => `
+        <div onclick="selectTrack(${items[0].idx}, true); switchView('player');" class="ui-card p-3.5 flex items-center justify-between cursor-pointer">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <img src="${items[0].cover}" class="w-14 h-14 rounded-full object-cover flex-shrink-0" />
+            <div class="min-w-0">
+              <p class="text-sm font-bold italic truncate">${escapeHtml(artist)}</p>
+              <p class="text-[11px] opacity-60 italic truncate mt-0.5"><i class="ph ph-music-notes"></i> ${escapeHtml(items[0].title)}</p>
+            </div>
+          </div>
+          <span class="text-xs opacity-60 font-mono pl-2">${items.length}</span>
+        </div>
+      `).join('');
+
+      // Álbuns agrupados
+      const albumsMap = {};
+      playlist.forEach((t, idx) => {
+        const al = t.album || 'Single';
+        if (!albumsMap[al]) albumsMap[al] = [];
+        albumsMap[al].push({ ...t, idx });
+      });
+      document.getElementById('albums-dynamic-list').innerHTML = Object.entries(albumsMap).map(([album, items]) => `
+        <div onclick="selectTrack(${items[0].idx}, true); switchView('player');" class="ui-card p-3.5 flex items-center justify-between cursor-pointer">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div class="w-14 h-14 rounded-2xl bg-white/10 p-1 flex-shrink-0">
+              <img src="${items[0].cover}" class="w-full h-full rounded-full object-cover" />
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-bold italic truncate">${escapeHtml(album)}</p>
+              <p class="text-[11px] opacity-60 italic truncate mt-0.5"><i class="ph ph-music-notes"></i> ${escapeHtml(items[0].title)}</p>
+            </div>
+          </div>
+          <span class="text-xs opacity-60 font-mono pl-2">${items.length}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderQueue() {
+      const container = document.getElementById('queue-list');
+      const query = (document.getElementById('queue-search').value || '').toLowerCase().trim();
+
+      const filtered = playlist
+        .map((t, idx) => ({ ...t, originalIndex: idx }))
+        .filter(t => {
+          if (filterFavoritesOnly && !t.favorite) return false;
+          if (filterLyricsOnly && !(t.lyrics && t.lyrics.trim())) return false;
+          if (!query) return true;
+          return t.title.toLowerCase().includes(query) ||
+                 t.artist.toLowerCase().includes(query) ||
+                 (t.folder || '').toLowerCase().includes(query);
+        });
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="ui-card p-6 text-center text-xs italic opacity-60">Nenhuma música encontrada.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const active = item.originalIndex === currentIndex;
+        const hasLyrics = item.lyrics && item.lyrics.trim().length > 0;
+        return `
+          <div class="py-2 px-1 flex items-center justify-between gap-3 rounded-2xl hover:bg-white/[0.04] transition">
+            <div onclick="selectTrack(${item.originalIndex}, true); switchView('player');" class="flex items-center gap-3.5 min-w-0 flex-1 cursor-pointer">
+              <div class="relative w-13 h-13 w-[52px] h-[52px] rounded-2xl overflow-hidden flex-shrink-0 bg-white/10">
+                <img src="${item.cover}" class="w-full h-full object-cover ${active ? 'brightness-75' : ''}" />
+                ${active ? `
+                  <div class="absolute inset-0 flex items-center justify-center gap-1">
+                    <span class="mini-eq-bar" style="animation-delay:0s"></span>
+                    <span class="mini-eq-bar" style="animation-delay:0.2s"></span>
+                    <span class="mini-eq-bar" style="animation-delay:0.4s"></span>
+                    <span class="mini-eq-bar" style="animation-delay:0.15s"></span>
+                  </div>
+                ` : ''}
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-bold italic truncate ${active ? 'ui-accent-text' : ''}">${escapeHtml(item.title)}</p>
+                <div class="flex items-center gap-1.5 mt-0.5">
+                  ${hasLyrics ? `<span class="px-1.5 py-0.2 border border-current/40 rounded-full text-[9px] font-sans uppercase tracking-wider opacity-65">LETRA</span>` : ''}
+                  <p class="text-[11px] italic opacity-60 truncate">${escapeHtml(item.artist)} - ${escapeHtml(item.album)}</p>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="openMetadataModal(${item.originalIndex})" class="p-2 opacity-50 hover:opacity-100 text-lg" title="Opções da faixa">
+              <i class="ph-bold ph-dots-three-vertical"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDrawerQueue() {
+      const container = document.getElementById('drawer-queue-list');
+      if (!container) return;
+      container.innerHTML = playlist.map((item, idx) => {
+        const active = idx === currentIndex;
+        const hasLyrics = item.lyrics && item.lyrics.trim().length > 0;
+        return `
+          <div id="drawer-item-${idx}" class="py-1.5 flex items-center justify-between gap-3">
+            <div onclick="selectTrack(${idx}, true)" class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+              <div class="relative w-12 h-12 rounded-2xl overflow-hidden flex-shrink-0">
+                <img src="${item.cover}" class="w-full h-full object-cover ${active ? 'brightness-75' : ''}" />
+                ${active ? `
+                  <div class="absolute inset-0 flex items-center justify-center gap-1">
+                    <span class="mini-eq-bar" style="animation-delay:0s"></span>
+                    <span class="mini-eq-bar" style="animation-delay:0.2s"></span>
+                    <span class="mini-eq-bar" style="animation-delay:0.4s"></span>
+                  </div>
+                ` : ''}
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-bold italic truncate ${active ? 'ui-accent-text' : ''}">${escapeHtml(item.title)}</p>
+                <div class="flex items-center gap-1.5 mt-0.5">
+                  ${hasLyrics ? `<span class="px-1.5 py-0.2 border border-current/40 rounded-full text-[9px] font-sans uppercase opacity-65">LETRA</span>` : ''}
+                  <p class="text-[11px] italic opacity-60 truncate">${escapeHtml(item.artist)}</p>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 opacity-55">
+              <button onclick="moveTrack(${idx}, -1)" class="p-1.5 text-lg" title="Subir na fila">
+                <i class="ph-bold ph-equals"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function scrollToActiveQueueItem() {
+      const el = document.getElementById(`drawer-item-${currentIndex}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    document.getElementById('queue-search').addEventListener('input', renderQueue);
+
+    function toggleFavorite(idx) {
+      if (!playlist[idx]) return;
+      playlist[idx].favorite = !playlist[idx].favorite;
+      refreshFavButton();
+      renderQueue();
+      updateLibrarySubviews();
+    }
+
+    function refreshFavButton() {
+      const track = playlist[currentIndex];
+      const btn = document.getElementById('fav-btn');
+      if (!track || !btn) return;
+      btn.innerHTML = track.favorite
+        ? '<i class="ph-fill ph-heart text-rose-500"></i>'
+        : '<i class="ph ph-heart"></i>';
+    }
+
+    function moveTrack(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= playlist.length) return;
+      const temp = playlist[idx];
+      playlist[idx] = playlist[target];
+      playlist[target] = temp;
+      if (currentIndex === idx) currentIndex = target;
+      else if (currentIndex === target) currentIndex = idx;
+      renderQueue();
+      renderDrawerQueue();
+    }
+
+    // --- MODAL DE EDIÇÃO DE METADADOS, CAPA & LETRA ---
+    function openMetadataModal(idx) {
+      const track = playlist[idx];
+      if (!track) return;
+      editingIndex = idx;
+      tempCoverDataUrl = null;
+      document.getElementById('modal-cover-img').src = track.cover;
+      document.getElementById('modal-title').value = track.title;
+      document.getElementById('modal-artist').value = track.artist;
+      document.getElementById('modal-album').value = track.album;
+      document.getElementById('modal-lyrics').value = track.lyrics || '';
+      document.getElementById('metadata-modal').classList.remove('hidden');
+    }
+
+    function closeMetadataModal() {
+      document.getElementById('metadata-modal').classList.add('hidden');
+      editingIndex = null;
+    }
+
+    document.getElementById('input-cover-img').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        tempCoverDataUrl = ev.target.result;
+        document.getElementById('modal-cover-img').src = tempCoverDataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function saveMetadataModal() {
+      if (editingIndex === null || !playlist[editingIndex]) return;
+      const track = playlist[editingIndex];
+      track.title = document.getElementById('modal-title').value.trim() || track.title;
+      track.artist = document.getElementById('modal-artist').value.trim() || track.artist;
+      track.album = document.getElementById('modal-album').value.trim() || track.album;
+      track.lyrics = document.getElementById('modal-lyrics').value;
+      if (tempCoverDataUrl) track.cover = tempCoverDataUrl;
+
+      closeMetadataModal();
+      if (editingIndex === currentIndex) {
+        selectTrack(currentIndex, isPlaying);
+      } else {
+        renderQueue();
+        renderDrawerQueue();
+        updateLibrarySubviews();
+      }
+      showToast('Faixa atualizada!');
+    }
+
+    // --- EQUALIZADOR DE 10 BANDAS (ESTILO PRINT 2) ---
+    const eqPresets = {
+      'Personalizado': { icon: 'ph-waveform', vals: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+      'Reforço de graves': { icon: 'ph-speaker-hifi', vals: [8, 6, 4, 2, 0, 0, 1, 2, 3, 4] },
+      'Reforço vocal': { icon: 'ph-microphone-stage', vals: [-2, -1, 0, 2, 5, 6, 4, 2, 0, -1] },
+      'Reforço de agudos': { icon: 'ph-broadcast', vals: [0, 0, 0, 1, 2, 3, 5, 6, 7, 8] },
+      'Normal': { icon: 'ph-smiley', vals: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+      'Pop': { icon: 'ph-music-notes', vals: [-1, 2, 4, 4, 2, 0, -1, 2, 4, 4] },
+      'Rock': { icon: 'ph-hand-peace', vals: [5, 4, 2, -1, -2, 0, 2, 4, 5, 6] },
+      'Eletrônica': { icon: 'ph-disc', vals: [6, 5, 2, 0, -2, 2, 1, 4, 6, 7] }
+    };
+
+    function buildEqualizerUI() {
+      const presetsGrid = document.getElementById('eq-presets-grid');
+      presetsGrid.innerHTML = Object.entries(eqPresets).map(([name, info]) => `
+        <button onclick="applyEqPreset('${name}')" class="p-4 rounded-2xl border border-white/10 hover:border-[#f28b66] text-left flex flex-col justify-between gap-4 transition">
+          <i class="ph ${info.icon} text-2xl opacity-75"></i>
+          <span class="text-xs font-bold italic">${name}</span>
+        </button>
+      `).join('');
+
+      const grid = document.getElementById('eq-sliders-grid');
+      grid.innerHTML = eqBandLabels.map((lbl, idx) => `
+        <div class="eq-col">
+          <span class="text-[10px] italic opacity-60" id="eq-db-${idx}">0</span>
+          <input type="range" class="eq-vertical" id="eq-band-${idx}" min="-12" max="12" step="0.5" value="0" oninput="setEqBand(${idx}, this.value)" />
+          <span class="text-[10px] italic opacity-60">${lbl}</span>
+        </div>
+      `).join('');
+    }
+
+    function setEqBand(idx, val) {
+      const gain = parseFloat(val);
+      document.getElementById(`eq-db-${idx}`).textContent = gain > 0 ? `+${gain}` : `${gain}`;
+      const enabled = document.getElementById('eq-enabled').checked;
+      if (eqNodes[idx]) eqNodes[idx].gain.value = enabled ? gain : 0;
+    }
+
+    function applyEqPreset(name) {
+      const info = eqPresets[name];
+      if (!info) return;
+      info.vals.forEach((v, idx) => {
+        document.getElementById(`eq-band-${idx}`).value = v;
+        setEqBand(idx, v);
+      });
+      showToast(`EQ: ${name}`);
+    }
+
+    document.getElementById('eq-enabled').addEventListener('change', (e) => {
+      const on = e.target.checked;
+      eqFreqs.forEach((_, idx) => {
+        const val = parseFloat(document.getElementById(`eq-band-${idx}`).value);
+        if (eqNodes[idx]) eqNodes[idx].gain.value = on ? val : 0;
+      });
+    });
+
+    document.getElementById('bass-slider').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      document.getElementById('bass-val').textContent = `+${val} dB`;
+      if (bassBoostNode) bassBoostNode.gain.value = val;
+    });
+
+    document.getElementById('speed-slider').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      document.getElementById('speed-val').textContent = `${val.toFixed(2)}x`;
+      audioEl.playbackRate = val;
+      const track = playlist[currentIndex];
+      if (isPlaying && track && track.isSynth) {
+        startSynthEngine(track);
+      }
+    });
+
+    // --- ESTÚDIO VISUAL & PERSISTÊNCIA LOCALSTORAGE ---
+    const studioThemes = [
+      { name: 'Holofote Coral',  accent: '#f28b66', bgApp: '#1f1916', bgSurface: '#2b221e', text: '#f7f3f0' },
+      { name: 'Obsidian Purple', accent: '#8b5cf6', bgApp: '#09090d', bgSurface: '#13131b', text: '#f5f5f7' },
+      { name: 'Cyber Cyan',      accent: '#06b6d4', bgApp: '#060c10', bgSurface: '#0e1921', text: '#ecfeff' },
+      { name: 'Crimson Studio',  accent: '#f43f5e', bgApp: '#0f070a', bgSurface: '#1c1015', text: '#fff1f2' },
+      { name: 'Emerald OLED',    accent: '#10b981', bgApp: '#000000', bgSurface: '#0d1411', text: '#ecfdf5' },
+      { name: 'Daylight Minimal',accent: '#ea580c', bgApp: '#f7f4f2', bgSurface: '#ffffff', text: '#1c1917' }
+    ];
+
+    function buildThemesUI() {
+      const grid = document.getElementById('themes-grid');
+      grid.innerHTML = studioThemes.map(t => `
+        <button onclick="applyThemePreset('${t.name}')" class="custom-btn p-2.5 text-left border border-white/10 flex items-center gap-2.5" style="background:${t.bgSurface}; color:${t.text};">
+          <span class="w-4 h-4 rounded-full flex-shrink-0" style="background:${t.accent};"></span>
+          <span class="text-xs font-sans font-semibold truncate">${t.name}</span>
+        </button>
+      `).join('');
+    }
+
+    function applyThemePreset(name) {
+      const t = studioThemes.find(x => x.name === name);
+      if (!t) return;
+      visualConfig.themeName = t.name;
+      visualConfig.accent = t.accent;
+      visualConfig.bgApp = t.bgApp;
+      visualConfig.bgSurface = t.bgSurface;
+      visualConfig.textPrimary = t.text;
+      applyAllVisualConfig();
+      saveVisualConfig();
+    }
+
+    function applyAccentColor(hex, save = true) {
+      visualConfig.accent = hex;
+      document.documentElement.style.setProperty('--accent', hex);
+      document.documentElement.style.setProperty('--accent-soft', hex + '2e');
+      document.getElementById('accent-color-picker').value = hex;
+      if (save) saveVisualConfig();
+    }
+
+    function setScreenLayout(mode) {
+      visualConfig.screenLayout = mode;
+      const artWrapper = document.getElementById('art-wrapper');
+      const lyricsWrapper = document.getElementById('lyrics-wrapper');
+      const artCard = document.getElementById('art-card');
+      const spindle = document.getElementById('vinyl-spindle');
+      const shade = document.getElementById('immersive-shade');
+      const gifBtn = document.getElementById('gif-change-btn');
+
+      ['cover', 'vinyl', 'immersive', 'gif', 'lyrics'].forEach(m => {
+        const b1 = document.getElementById(`lay-${m}`);
+        const b2 = document.getElementById(`vis-lay-${m}`);
+        if (b1) b1.className = `px-2.5 py-1 rounded-full font-semibold transition ${m === mode ? 'ui-accent-bg' : 'opacity-65'}`;
+        if (b2) b2.className = `custom-btn py-2 font-semibold border border-white/10 ${m === mode ? 'ui-accent-bg' : ''}`;
+      });
+
+      const track = playlist[currentIndex];
+      const stageSrc = getActiveStageMedia(track);
+      if (stageSrc) {
+        document.getElementById('player-cover').src = stageSrc;
+        updateBackgroundLayerImage(stageSrc);
+      }
+
+      if (mode === 'lyrics') {
+        artWrapper.classList.add('hidden');
+        lyricsWrapper.classList.remove('hidden');
+      } else {
+        artWrapper.classList.remove('hidden');
+        lyricsWrapper.classList.add('hidden');
+      }
+
+      artCard.classList.remove('vinyl-spin', 'rounded-full', 'w-full', 'h-full');
+      spindle.classList.add('hidden');
+      shade.classList.add('hidden');
+      if (gifBtn) gifBtn.classList.add('hidden');
+
+      if (mode === 'vinyl') {
+        artCard.classList.add('rounded-full', 'vinyl-spin');
+        if (!isPlaying) artCard.classList.add('vinyl-paused');
+        spindle.classList.remove('hidden');
+      } else if (mode === 'immersive') {
+        artCard.classList.add('w-full', 'h-full');
+        shade.classList.remove('hidden');
+      } else if (mode === 'gif') {
+        if (gifBtn) gifBtn.classList.remove('hidden');
+      }
+
+      saveVisualConfig();
+    }
+
+    function selectBuiltInGif(variantIndex) {
+      visualConfig.customGifUrl = createBuiltInAnimatedSvg(variantIndex, visualConfig.accent, '#ff7a00');
+      setScreenLayout('gif');
+      showToast('Animação aplicada no palco!');
+    }
+
+    document.getElementById('input-gif-file').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        visualConfig.customGifUrl = ev.target.result;
+        setScreenLayout('gif');
+        showToast('GIF aplicado no palco!');
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    function updateBackgroundLayerImage(fallbackSrc) {
+      const bgLayer = document.getElementById('cover-bg-layer');
+      if (!bgLayer) return;
+      if (visualConfig.bgStyle === 'custom-photo' && visualConfig.customBgPhotoUrl) {
+        bgLayer.style.backgroundImage = `url('${visualConfig.customBgPhotoUrl}')`;
+      } else if (fallbackSrc) {
+        bgLayer.style.backgroundImage = `url('${fallbackSrc}')`;
+      }
+      const clearBtn = document.getElementById('btn-clear-bg-photo');
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !visualConfig.customBgPhotoUrl);
+      }
+    }
+
+    function clearCustomBgPhoto() {
+      visualConfig.customBgPhotoUrl = '';
+      if (visualConfig.bgStyle === 'custom-photo') {
+        setBgStyle('cover-art');
+      }
+      const track = playlist[currentIndex];
+      updateBackgroundLayerImage(getActiveStageMedia(track));
+      saveVisualConfig();
+      showToast('Foto de fundo removida');
+    }
+
+    document.getElementById('input-bg-photo').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        visualConfig.customBgPhotoUrl = ev.target.result;
+        if (visualConfig.coverBgOpacity < 35) {
+          visualConfig.coverBgOpacity = 45;
+          document.getElementById('cover-bg-slider').value = 45;
+          document.getElementById('cover-bg-val').textContent = '45%';
+          document.documentElement.style.setProperty('--cover-bg-opacity', '0.45');
+        }
+        if (visualConfig.coverBgBlur > 12) {
+          visualConfig.coverBgBlur = 6;
+          document.getElementById('cover-blur-slider').value = 6;
+          document.getElementById('cover-blur-val').textContent = '6px';
+          document.documentElement.style.setProperty('--cover-bg-blur', '6px');
+        }
+        setBgStyle('custom-photo');
+        showToast('Foto aplicada ao fundo!');
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    function setBgStyle(style) {
+      if (style === 'custom-photo' && !visualConfig.customBgPhotoUrl) {
+        document.getElementById('input-bg-photo').click();
+        return;
+      }
+      visualConfig.bgStyle = style;
+      document.body.setAttribute('data-bg-style', style);
+      ['cover-art', 'custom-photo', 'solid', 'neon', 'gradient'].forEach(s => {
+        const el = document.getElementById(`bg-btn-${s}`);
+        if (el) el.className = `custom-btn py-2 font-semibold border border-white/10 ${s === style ? 'ui-accent-bg' : ''}`;
+      });
+      const track = playlist[currentIndex];
+      updateBackgroundLayerImage(getActiveStageMedia(track));
+      saveVisualConfig();
+    }
+
+    document.getElementById('cover-bg-slider').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      visualConfig.coverBgOpacity = val;
+      document.getElementById('cover-bg-val').textContent = `${val}%`;
+      document.documentElement.style.setProperty('--cover-bg-opacity', (val / 100).toFixed(2));
+      saveVisualConfig();
+    });
+
+    document.getElementById('cover-blur-slider').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      visualConfig.coverBgBlur = val;
+      document.getElementById('cover-blur-val').textContent = `${val}px`;
+      document.documentElement.style.setProperty('--cover-bg-blur', `${val}px`);
+      saveVisualConfig();
+    });
+
+    const vizModeLabels = {
+      bars: 'Barras',
+      mirror: 'Espelho',
+      circular: 'Circular',
+      wave: 'Onda',
+      particles: 'Partículas',
+      off: 'Oculto'
+    };
+
+    function setVisualizerMode(mode) {
+      visualConfig.visualizer = mode;
+      Object.keys(vizModeLabels).forEach(m => {
+        const btn = document.getElementById(`viz-opt-${m}`);
+        if (btn) btn.className = `custom-btn py-2 font-semibold border border-white/10 ${m === mode ? 'ui-accent-bg' : ''}`;
+      });
+      saveVisualConfig();
+    }
+
+    function cycleVisualizer() {
+      const modes = Object.keys(vizModeLabels);
+      const next = modes[(modes.indexOf(visualConfig.visualizer) + 1) % modes.length];
+      setVisualizerMode(next);
+      showToast(`Visualizador: ${vizModeLabels[next]}`);
+    }
+
+    document.getElementById('corner-slider').addEventListener('input', (e) => {
+      const px = parseInt(e.target.value, 10);
+      visualConfig.cornerRadius = px;
+      document.getElementById('corner-val').textContent = `${px}px`;
+      document.documentElement.style.setProperty('--radius-ui', `${px}px`);
+      document.documentElement.style.setProperty('--radius-art', `${Math.min(px + 4, 36)}px`);
+      saveVisualConfig();
+    });
+
+    function setFontStyle(font) {
+      visualConfig.fontStyle = font;
+      document.documentElement.style.setProperty('--font-active', `'${font}', sans-serif`);
+      renderFontsGrid();
+      saveVisualConfig();
+    }
+
+    const availableFonts = [
+      { id: 'Lora', label: 'Lark Clássica' },
+      { id: 'Inter', label: 'Moderna' },
+      { id: 'Poppins', label: 'Poppins' },
+      { id: 'Montserrat', label: 'Montserrat' },
+      { id: 'Space Grotesk', label: 'Space' },
+      { id: 'JetBrains Mono', label: 'Mono' },
+      { id: 'Playfair Display', label: 'Editorial' },
+      { id: 'Orbitron', label: 'Sci-Fi' },
+      { id: 'Righteous', label: 'Retrô' },
+      { id: 'Bebas Neue', label: 'Poster' },
+      { id: 'Oswald', label: 'Condensada' },
+      { id: 'Comfortaa', label: 'Suave' },
+      { id: 'Cinzel', label: 'Romana' },
+      { id: 'Caveat', label: 'Manuscrita' }
+    ];
+
+    function renderFontsGrid() {
+      const grid = document.getElementById('fonts-grid');
+      if (!grid) return;
+      grid.innerHTML = availableFonts.map(f => {
+        const active = visualConfig.fontStyle === f.id;
+        return `<button onclick="setFontStyle('${f.id}')" class="custom-btn py-2 px-1.5 font-semibold border border-white/10 truncate ${active ? 'ui-accent-bg' : ''}" style="font-family: '${f.id}', sans-serif;">${f.label}</button>`;
+      }).join('');
+    }
+
+    document.getElementById('accent-color-picker').addEventListener('input', (e) => {
+      visualConfig.dynamicCover = false;
+      document.getElementById('dynamic-cover-check').checked = false;
+      applyAccentColor(e.target.value, true);
+    });
+
+    document.getElementById('dynamic-cover-check').addEventListener('change', (e) => {
+      visualConfig.dynamicCover = e.target.checked;
+      if (visualConfig.dynamicCover && playlist[currentIndex]?.dominantColor) {
+        applyAccentColor(playlist[currentIndex].dominantColor, false);
+      }
+      saveVisualConfig();
+    });
+
+    function applyAllVisualConfig() {
+      document.documentElement.style.setProperty('--bg-app', visualConfig.bgApp);
+      document.documentElement.style.setProperty('--bg-surface', visualConfig.bgSurface);
+      document.documentElement.style.setProperty('--text-primary', visualConfig.textPrimary);
+      applyAccentColor(visualConfig.accent, false);
+
+      document.getElementById('corner-slider').value = visualConfig.cornerRadius;
+      document.getElementById('corner-val').textContent = `${visualConfig.cornerRadius}px`;
+      document.documentElement.style.setProperty('--radius-ui', `${visualConfig.cornerRadius}px`);
+      document.documentElement.style.setProperty('--radius-art', `${Math.min(visualConfig.cornerRadius + 4, 36)}px`);
+
+      const coverOpacity = visualConfig.coverBgOpacity ?? 22;
+      document.getElementById('cover-bg-slider').value = coverOpacity;
+      document.getElementById('cover-bg-val').textContent = `${coverOpacity}%`;
+      document.documentElement.style.setProperty('--cover-bg-opacity', (coverOpacity / 100).toFixed(2));
+
+      const coverBlur = visualConfig.coverBgBlur ?? 42;
+      document.getElementById('cover-blur-slider').value = coverBlur;
+      document.getElementById('cover-blur-val').textContent = `${coverBlur}px`;
+      document.documentElement.style.setProperty('--cover-bg-blur', `${coverBlur}px`);
+
+      document.getElementById('dynamic-cover-check').checked = !!visualConfig.dynamicCover;
+      setScreenLayout(visualConfig.screenLayout);
+      setBgStyle(visualConfig.bgStyle);
+      setFontStyle(visualConfig.fontStyle);
+      setVisualizerMode(visualConfig.visualizer);
+    }
+
+    function saveVisualConfig() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(visualConfig));
+      } catch (e) {}
+    }
+
+    function loadVisualConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) visualConfig = { ...defaultVisual, ...JSON.parse(raw) };
+      } catch (e) {}
+    }
+
+    function resetVisualDefaults() {
+      visualConfig = { ...defaultVisual };
+      applyAllVisualConfig();
+      saveVisualConfig();
+      showToast('Visual padrão restaurado');
+    }
+
+    function exportPresetJSON() {
+      const blob = new Blob([JSON.stringify(visualConfig, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'nylzplayer-preset.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Preset exportado (.json)');
+    }
+
+    document.getElementById('input-import-json').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          visualConfig = { ...defaultVisual, ...imported };
+          applyAllVisualConfig();
+          saveVisualConfig();
+          showToast('Preset importado com sucesso!');
+        } catch (err) {
+          showToast('Arquivo JSON inválido');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // --- NAVEGAÇÃO ENTRE AS TELAS ---
+    function switchView(viewName) {
+      activeView = viewName;
+      ['library', 'player', 'queue', 'eq', 'settings'].forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle('hidden', v !== viewName);
+      });
+
+      // Cabeçalho da Home só aparece na biblioteca
+      document.getElementById('home-header').classList.toggle('hidden', viewName !== 'library');
+
+      // Mini-player inferior aparece apenas na biblioteca (igual ao Lark Player)
+      document.getElementById('mini-bar').classList.toggle('hidden', viewName !== 'library');
+    }
+
+    // --- VISUALIZADOR DE ESPECTRO EM TEMPO REAL (CANVAS) ---
+    let vizPhase = 0;
+
+    function startVisualizerLoop() {
+      const canvas = document.getElementById('spectrum-canvas');
+      const ctx = canvas.getContext('2d');
+
+      function draw() {
+        requestAnimationFrame(draw);
+        const rect = canvas.getBoundingClientRect();
+        if (canvas.width !== Math.floor(rect.width) || canvas.height !== Math.floor(rect.height)) {
+          canvas.width = Math.floor(rect.width) || 320;
+          canvas.height = Math.floor(rect.height) || 260;
+        }
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (visualConfig.visualizer === 'off') return;
+
+        let data = new Uint8Array(64);
+        if (analyser && isPlaying) {
+          analyser.getByteFrequencyData(data);
+        } else if (isPlaying) {
+          for (let i = 0; i < 64; i++) data[i] = 45 + Math.sin(Date.now() * 0.006 + i * 0.4) * 35;
+        }
+
+        vizPhase += isPlaying ? 0.045 : 0.008;
+        ctx.fillStyle = visualConfig.accent;
+        ctx.strokeStyle = visualConfig.accent;
+        const w = canvas.width;
+        const h = canvas.height;
+        const cx = w / 2;
+        const cy = h / 2;
+
+        if (visualConfig.visualizer === 'bars') {
+          const bars = 40;
+          const barW = (w / bars) * 0.65;
+          const gap = (w / bars) * 0.35;
+          for (let i = 0; i < bars; i++) {
+            const val = data[i] / 255;
+            const barH = Math.max(4, val * (h * 0.78));
+            const x = i * (barW + gap) + gap / 2;
+            const y = h - barH;
+            ctx.globalAlpha = 0.22 + val * 0.55;
+            ctx.beginPath();
+            ctx.roundRect(x, y, barW, barH, 4);
+            ctx.fill();
+          }
+        } else if (visualConfig.visualizer === 'mirror') {
+          const bars = 38;
+          const barW = (w / bars) * 0.62;
+          const gap = (w / bars) * 0.38;
+          for (let i = 0; i < bars; i++) {
+            const val = data[i] / 255;
+            const barH = Math.max(4, val * (h * 0.76));
+            const x = i * (barW + gap) + gap / 2;
+            const y = cy - barH / 2;
+            ctx.globalAlpha = 0.25 + val * 0.55;
+            ctx.beginPath();
+            ctx.roundRect(x, y, barW, barH, 999);
+            ctx.fill();
+          }
+        } else if (visualConfig.visualizer === 'circular') {
+          const baseR = Math.min(w, h) * 0.38;
+          const points = 64;
+          for (let i = 0; i < points; i++) {
+            const val = data[i % 48] / 255;
+            const angle = (i / points) * Math.PI * 2 - Math.PI / 2 + vizPhase * 0.3;
+            const len = 6 + val * 44;
+            const x1 = cx + Math.cos(angle) * baseR;
+            const y1 = cy + Math.sin(angle) * baseR;
+            const x2 = cx + Math.cos(angle) * (baseR + len);
+            const y2 = cy + Math.sin(angle) * (baseR + len);
+            ctx.globalAlpha = 0.35 + val * 0.6;
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+          }
+        } else if (visualConfig.visualizer === 'wave') {
+          const points = 48;
+          ctx.lineWidth = 3;
+          ctx.lineJoin = 'round';
+          ctx.globalAlpha = 0.72;
+          ctx.beginPath();
+          for (let i = 0; i <= points; i++) {
+            const val = (data[i % 48] || 0) / 255;
+            const x = (i / points) * w;
+            const waveOffset = Math.sin(i * 0.45 + vizPhase * 2) * (10 + val * (h * 0.34));
+            const y = cy + waveOffset;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        } else if (visualConfig.visualizer === 'particles') {
+          const count = 32;
+          const maxR = Math.min(w, h) * 0.46;
+          for (let i = 0; i < count; i++) {
+            const val = data[i % 48] / 255;
+            const angle = (i / count) * Math.PI * 2 + vizPhase * (i % 2 === 0 ? 0.5 : -0.4);
+            const dist = (0.35 + (i % 5) * 0.13) * maxR + val * 26;
+            const px = cx + Math.cos(angle) * dist;
+            const py = cy + Math.sin(angle) * dist;
+            const radius = 2.5 + val * 7.5;
+            ctx.globalAlpha = 0.3 + val * 0.7;
+            ctx.beginPath();
+            ctx.arc(px, py, radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+      draw();
+    }
+
+    // --- UTILITÁRIOS ---
+    function formatShortTime(sec) {
+      if (!sec || isNaN(sec)) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+      }, 2200);
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock-display').textContent =
+        `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    // --- CONTROLE POR VOZ (pt-BR) ---
+    let speechRec = null;
+    let isListeningVoice = false;
+
+    function toggleVoiceControl() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('Reconhecimento de voz não suportado neste navegador');
+        return;
+      }
+
+      if (isListeningVoice && speechRec) {
+        speechRec.stop();
+        return;
+      }
+
+      speechRec = new SpeechRecognition();
+      speechRec.lang = 'pt-BR';
+      speechRec.interimResults = false;
+      speechRec.maxAlternatives = 1;
+
+      speechRec.onstart = () => {
+        isListeningVoice = true;
+        document.getElementById('voice-ping').classList.remove('hidden');
+        document.getElementById('voice-icon').classList.add('text-rose-400');
+        showToast('Ouvindo comando...');
+      };
+
+      speechRec.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        handleVoiceCommand(transcript);
+      };
+
+      speechRec.onerror = (event) => {
+        if (event.error === 'not-allowed') {
+          showToast('Permissão de microfone negada');
+        } else if (event.error !== 'aborted') {
+          showToast('Não entendi o comando');
+        }
+      };
+
+      speechRec.onend = () => {
+        isListeningVoice = false;
+        document.getElementById('voice-ping').classList.add('hidden');
+        document.getElementById('voice-icon').classList.remove('text-rose-400');
+      };
+
+      try {
+        speechRec.start();
+      } catch (e) {}
+    }
+
+    function normalizeVoiceText(str) {
+      return (str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+    }
+
+    function handleVoiceCommand(rawText) {
+      const cmd = normalizeVoiceText(rawText);
+      if (!cmd) return;
+
+      if (cmd.includes('proxima musica') || cmd === 'proxima' || cmd.includes('avancar')) {
+        nextTrack();
+        showToast('Voz: Próxima música');
+        return;
+      }
+
+      if (cmd.includes('musica anterior') || cmd === 'anterior' || cmd.includes('voltar musica')) {
+        prevTrack();
+        showToast('Voz: Música anterior');
+        return;
+      }
+
+      if (
+        cmd === 'iniciar o player' ||
+        cmd === 'iniciar player' ||
+        cmd === 'iniciar' ||
+        cmd === 'reproduzir' ||
+        cmd === 'tocar' ||
+        cmd === 'play'
+      ) {
+        if (!isPlaying) playCurrentTrack();
+        showToast('Voz: Reproduzindo');
+        return;
+      }
+
+      const playNamedMatch = cmd.match(/^(?:reproduzir musica|reproduzir|tocar musica|tocar|ouvir)\s+(.+)$/);
+      if (playNamedMatch && playNamedMatch[1]) {
+        const query = playNamedMatch[1].trim();
+        const foundIdx = playlist.findIndex(t =>
+          normalizeVoiceText(t.title).includes(query) ||
+          normalizeVoiceText(t.artist).includes(query)
+        );
+        if (foundIdx !== -1) {
+          selectTrack(foundIdx, true);
+          switchView('player');
+          showToast(`Voz: ${playlist[foundIdx].title}`);
+        } else {
+          showToast(`Música "${rawText}" não encontrada`);
+        }
+        return;
+      }
+
+      showToast(`Não reconhecido: "${rawText}"`);
+    }
+
+    // --- INICIALIZAÇÃO ---
+    window.addEventListener('DOMContentLoaded', () => {
+      updateClock();
+      setInterval(updateClock, 15000);
+      loadVisualConfig();
+      buildEqualizerUI();
+      buildThemesUI();
+      loadBuiltInDemos();
+      applyAllVisualConfig();
+      switchView('library');
+      selectTrack(0, false);
+      startVisualizerLoop();
+    });
+  </script>
+</body>
+</html>
